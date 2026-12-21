@@ -1357,6 +1357,7 @@ W.GUIDE = {
   stnampower = { "nampower: spell queueing and safety switches.", "Spells go off sooner, with fewer missed key presses.", "Leave Spell queue on; change the rest only if you need to." },
   stunitxp = { "UnitXP: range and line-of-sight data.", "Range fades and distance numbers need it.", "Install it with the Octo Installer if it is missing." },
   stdlls = { "Which game DLLs you have and their versions.", "Old DLLs cause crashes and missing features.", "If one is old, run the Octo Installer." },
+  addonskin = { "Other add-ons' windows in pfUI's look.", "One look across your whole screen, without writing a skin.", "Press Pick a window and point at it." },
   stmovers = { "Move, fade and size any game frame.", "Put every frame exactly where you want it.", "Open layout mode, then drag the boxes." },
   blizzui = { "Each part of the UI: pfUI Octo's or the game's own.", "Keep a Blizzard part you like, or go all pfUI.", "Flip a part's switch; it changes at once." },
   layouts = { "Different setups for the open world, raids and PvP.", "Meters, spells and gear change with where you are.", "Set each layout up, then pick when it switches." },
@@ -1862,7 +1863,8 @@ W.SIMPLE_EXTRA_PAGES = {
   qolshots = true, idtimer = true, octoshare = true, arcade = true,    -- Quality of Life
   lootfilter = true, honor = true,
   qsthelpers = true,                                                  -- pfQuest
-  stdperf = true, weirdutils = true, stnampower = true, stunitxp = true, stdlls = true, -- Settings (system pages)
+  -- (stdlls stays in Simple since 21 Dec 2026: Tripd could not find his DLLs at all, the tab was hidden)
+  stdperf = true, weirdutils = true, stnampower = true, stunitxp = true,  -- Settings (system pages)
   artoverview = true,                                                 -- Art
   gcdbar = true,                                                      -- Swing Timer
   mtdata = true,                                                      -- Meters
