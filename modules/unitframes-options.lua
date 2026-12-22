@@ -298,26 +298,12 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
     return {}
   end
 
-  function UF.OpenFirst(p, key)
-    local n, want = 1, {}
-    for _, s in ipairs(UF.SECTIONS) do if s[1] == key then n = s.open or 1 end end
-    for i, title in ipairs(UF.SectionCards(key)) do if i <= n then want[title] = true end end
-    for _, c in ipairs(p.cards) do
-      if want[c.title] and not W.IsOpen(c) then W.SetOpen(c, true) end
-    end
-  end
   -- a section's cards, opened, from the top of the page
   function UF.SetSection(key, keepFolds)
     UF.sec = key
     UF.previewFill = nil
     local p = O.pages.ufframes
     if p then
-      if not keepFolds then
-        -- (only the first card opens: a whole section open at once was a wall
-        -- of settings - user, 31 Oct 2026; the others stay as you left them.
-        -- The short Looks cards open together: open = how many)
-        UF.OpenFirst(p, key)
-      end
       UF.Filter(p)
       local sb = getglobal((p.frame:GetName() or "") .. "ScrollBar")
       if sb then sb:SetValue(0) elseif p.frame.SetVerticalScroll then p.frame:SetVerticalScroll(0) end
@@ -483,41 +469,25 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
     return copy
   end
 
-  -- (19 Nov 2026, user: "the bar is quite confusing", screenshot: eight equal buttons with pictures, names cut to
-  -- "Raid la..." / "All fra...", next to a gold Copy button). Now plain words as wide as their names, the open one
-  -- white with the accent line under it - the same look as the page tabs at the top of the window - under a small
-  -- "Settings for <frame>" so it is clear they are this frame's.
-  -- (3 Dec 2026, user with a screenshot: "make the tabs look better neater and better on the eye") One framed bar
-  -- across the page, the tabs sharing out its width with a faint line between them; the open one lit (soft accent
-  -- fill, accent line under it, white words), the rest grey, All frames gold at the right end behind a stronger
-  -- line. The "PLAYER:" label went: the Frame drop-down beside the preview says which frame it is.
+  -- (22 Dec 2026) the same section buttons as every other page (O.CardTabs), in one row; All frames, which every
+  -- frame shares, gold at the right end. (19 Nov - 22 Dec: one framed bar of small words.)
   function UF.SectionTabs(p)
-    local H = 30
+    local H = 26
     local row = W.Row(p, H, 0, 8)
     local K = W.C
-    W.Flat(row, K.field, 1, K.cardLine)
-    local tabs, seps = {}, {}
-    -- the line before the shared tab (All frames): the others are this frame's
-    local div = W.Fill(row, K.line, 1, "ARTWORK")
-    div:SetWidth(1)
-    div:SetHeight(H - 2)
+    local tabs = {}
     local function Paint(b)
-      local on = b.key == UF.sec
-      if on then
-        b.text:SetTextColor(1, 1, 1) b.bar:Show()
-        b.bg:SetVertexColor(K.accent[1], K.accent[2], K.accent[3], .16) b.bg:Show()
-      else
-        b.bar:Hide()
-        if b.hover then b.bg:SetVertexColor(1, 1, 1, .05) b.bg:Show() else b.bg:Hide() end
-        if b.hover then b.text:SetTextColor(.95, .95, .97)
-        elseif b.shared then b.text:SetTextColor(.92, .76, .34)
-        else b.text:SetTextColor(.66, .68, .74) end
-      end
+      W.Pick(b, b.key == UF.sec)
+      if b.key == UF.sec then return end
+      if b.hover then b.text:SetTextColor(1, 1, 1)
+      elseif b.shared then b.text:SetTextColor(.92, .76, .34)
+      else b.text:SetTextColor(K.text[1], K.text[2], K.text[3]) end
     end
     local function Lay()
-      local inner = W.PW - 2
+      local n = table.getn(tabs)
+      local inner = W.PW - (n - 1) * 4
       -- the names must fit one row: a size smaller (and tighter) when they would not
-      local size, pad, total = 12, 22, 0
+      local size, pad, total = 13, 16, 0
       for pass = 1, 4 do
         total = 0
         for _, b in ipairs(tabs) do
@@ -526,68 +496,27 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
           total = total + b.tabW
         end
         if total <= inner or size <= 10 then break end
-        size, pad = size - 1, 14
+        size, pad = size - 1, 12
       end
-      -- what is left over is shared out between this frame's tabs (some kept as a gap before All frames)
-      local n = 0
-      for _, b in ipairs(tabs) do if not b.shared then n = n + 1 end end
-      local per = 0
-      if n > 0 and total < inner then per = math.min(math.floor((inner - total) / n), 30) end
-      local x, right = 1, W.PW - 1
-      for _, b in ipairs(tabs) do
+      -- what is left over is shared out evenly; the last one takes the rest, so the row ends at the page's edge
+      local per = math.max(0, math.floor((inner - total) / n))
+      local x = 0
+      for i, b in ipairs(tabs) do
+        local w = b.tabW + per
+        if i == n then w = math.max(b.tabW, W.PW - x) end
+        b:SetWidth(w)
         b:ClearAllPoints()
-        if b.shared then
-          b:SetWidth(b.tabW)
-          right = right - b.tabW
-          b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", right, 1)
-        else
-          b:SetWidth(b.tabW + per)
-          b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, 1)
-          x = x + b.tabW + per
-        end
+        b:SetPoint("TOPLEFT", row, "TOPLEFT", x, 0)
+        x = x + w + 4
         Paint(b)
       end
-      -- a faint line between this frame's tabs, none next to the lit one
-      local i = 0
-      for _, b in ipairs(tabs) do
-        if not b.shared then
-          i = i + 1
-          local s = seps[i]
-          if s then
-            s:ClearAllPoints()
-            s:SetPoint("LEFT", b, "RIGHT", 0, 0)
-            local nxt = tabs[i + 1]
-            local lit = b.key == UF.sec or (nxt and not nxt.shared and nxt.key == UF.sec)
-            if lit or not nxt or nxt.shared then s:Hide() else s:Show() end
-          end
-        end
-      end
-      div:ClearAllPoints()
-      div:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", right - 1, 1)
     end
     for i, s in ipairs(UF.SECTIONS) do
-      local b = CreateFrame("Button", nil, row)
-      b:SetHeight(H - 2)
+      local b = W.Button(row, s[2], 60, H)
       b.key = s[1]
       b.shared = s.shared
-      b.bg = W.Fill(b, K.accent, .16, "BACKGROUND")
-      b.bg:SetAllPoints(b)
-      b.bg:Hide()
-      b.text = W.Font(b:CreateFontString(nil, "OVERLAY"), 12, 1, 1, 1)
-      b.text:SetPoint("CENTER", b, "CENTER", 0, 1)
+      b.text = b.label
       b.text:SetText(s[2])
-      b.bar = b:CreateTexture(nil, "ARTWORK")
-      b.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
-      b.bar:SetHeight(2)
-      b.bar:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-      b.bar:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
-      b.bar:SetVertexColor(K.accent[1], K.accent[2], K.accent[3], 1)
-      if not s.shared then
-        local sep = W.Fill(row, K.cardLine, 1, "ARTWORK")
-        sep:SetWidth(1)
-        sep:SetHeight(14)
-        table.insert(seps, sep)
-      end
       local tip = {}
       for _, t in ipairs(s[4]) do table.insert(tip, t) end
       b:SetScript("OnEnter", function()
@@ -900,6 +829,14 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       M.dy = math.max(-hh, math.min(hh, M.dy))
     end
     M.Clamp = Clamp
+    -- (22 Dec 2026, "pixel perfect") fitted by itself the picture is drawn at a quarter step of the real frame's size
+    -- (1x, 1.25x, 1.5x ...), so borders and gaps stay even; the wheel still zooms freely
+    local function Whole(z)
+      z = math.max(.35, math.min(2, z))
+      local k = (holder:GetEffectiveScale() or 1) / ((UIParent and UIParent:GetEffectiveScale()) or 1)
+      if k <= 0 or z * k < .5 then return z end
+      return math.floor(z * k * 4 + .001) / 4 / k
+    end
     local function Zoom(step)
       local z1 = M.zoom
       local z2 = math.max(.5, math.min(3, z1 * (step > 0 and 1.15 or 1 / 1.15)))
@@ -946,7 +883,11 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
     local pan = CreateFrame("Button", nil, holder)
     pan:SetAllPoints(box)
     pan:SetFrameLevel(2)
-    pan:RegisterForClicks("LeftButtonUp")
+    pan:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pan:SetScript("OnClick", function()
+      if arg1 ~= "RightButton" or this.moved then return end
+      W.ByClick(function() UF.Open("frame") end, { name = (BY[UF.cur] and BY[UF.cur][2] or UF.cur) .. " frame", extra = UF.Quick("frame") })
+    end)
     pan:SetScript("OnMouseDown", function()
       this.moved = nil
       PanStart(this)
@@ -1158,10 +1099,10 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
         else GameTooltip:AddLine("Click: its settings", 1, 1, 1) end
         if this.drag then
           GameTooltip:AddLine("Drag: move it", 1, 1, 1)
-          GameTooltip:AddLine("Right-click: put it back", 1, 1, 1)
         else
           GameTooltip:AddLine("Drag: move the view", .7, .7, .7)
         end
+        GameTooltip:AddLine("Right-click: all its options", 1, 1, 1)
         if UF.SIZE[this.what] then GameTooltip:AddLine("Shift + mouse wheel: bigger / smaller", 1, 1, 1) end
         GameTooltip:AddLine("Alt + mouse wheel: zoom", .7, .7, .7)
         GameTooltip:Show()
@@ -1182,21 +1123,19 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
         if this.drag then DragStop(this) end
       end)
       h:SetScript("OnClick", function()
-        if arg1 == "RightButton" then
-          if this.drag then
-            local cfg, d = U(), this.drag
-            if d.pick then
-              cfg[d.key] = Default(d.key)
-            else
-              cfg[d[1]], cfg[d[2]] = d[5], d[6]
-            end
-            Up()
-          end
-          return
-        end
         -- a drag is not a click
-        if this.moved then this.moved = nil return end
-        if this.onclick then this.onclick() else UF.Open(this.what) end
+        local moved = this.moved
+        this.moved = nil
+        if moved and arg1 ~= "RightButton" then return end
+        local what, d, onclick = this.what, this.drag, this.onclick
+        W.ByClick(function() if onclick then onclick() else UF.Open(what) end end, {
+          name = (BY[UF.cur] and BY[UF.cur][2] or UF.cur) .. ": " .. string.lower(UF.HOTLABEL[what] or what),
+          extra = arg1 == "RightButton" and not onclick and UF.Quick(what) or nil,
+          back = d and function()
+            local cfg = U()
+            if d.pick then cfg[d.key] = Default(d.key) else cfg[d[1]], cfg[d[2]] = d[5], d[6] end
+            Up()
+          end or nil })
       end)
       h:EnableMouseWheel(true)
       h:SetScript("OnMouseWheel", function()
@@ -1497,6 +1436,18 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       end
       Place(set, key)
       CastSample(set, key)
+      -- (22 Dec 2026, user: "make this preview squared") fitted from the first picture on, not after the parts are
+      -- measured: the frame, its auras and its cast bar in the middle of the box
+      if not M.manual and M.guessed ~= key then
+        M.guessed = key
+        local w = (stage:GetWidth() or 100) + 20
+        local h = (stage:GetHeight() or 30) + 2 * (tonumber(cfg.buffsize) or 0) + (set.castbar and 24 or 0) + 10
+        M.zoom = Whole(math.min((box:GetWidth() or 256) / w, (box:GetHeight() or 256) / h))
+        M.dx, M.dy = 0, 0
+        stage:SetScale(M.zoom)
+        stage:ClearAllPoints()
+        stage:SetPoint("CENTER", box, "CENTER", 0, 0)
+      end
       local u = BY[key]
       local who = DataUnit(key) == "player" and "your character" or ("your " .. DataUnit(key))
       local off = cfg.visible == "0" and "  |cffff8080(this frame is off: Frame card)|r" or ""
@@ -1577,7 +1528,10 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       local availW, availH = BW - 40 * bk, BH - 34 * bk
       local needW, needH = math.max(1, r - l), math.max(1, t - b)
       local zoom = M.zoom * math.min(availW / needW, availH / needH)
-      zoom = math.max(.35, math.min(2, zoom))
+      -- (a name one letter wider must not flip it a step down and back up)
+      local whole = Whole(zoom)
+      if whole < M.zoom and zoom >= M.zoom * .97 then whole = M.zoom end
+      zoom = whole
       -- the middle of everything on the middle of the box (a little low: the
       -- caption is at the top)
       local cx, cy = (l + r) / 2, (t + b) / 2
@@ -1682,10 +1636,30 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
     end
   end
 
+  -- the settings beside the preview that belong to a part: they head its right-click menu
+  UF.QUICK = { frame = { " - size", "Icons" }, hp = { " - size" }, power = { " - size" }, portrait = { "Portrait" },
+    buffs = { "Buffs" }, debuffs = { "Debuffs" }, icons = { "Icons" } }
+  UF.QUICKONLY = { hp = "Health height", power = "Power height" }
+  function UF.Quick(what)
+    local heads, only = UF.QUICK[what], UF.QUICKONLY[what]
+    if not heads then return nil end
+    local key, out = UF.cur, {}
+    for _, build in ipairs({ UFLeft, UFRight }) do
+      local fn, take = build, false
+      for _, c in ipairs(W.Ctls(function(q) fn(q, key) end)) do
+        if c.kind == "head" then
+          take = false
+          for _, h in ipairs(heads) do if string.sub(c.label, -string.len(h)) == h then take = true end end
+        elseif take and (not only or c.label == only) then table.insert(out, c) end
+      end
+    end
+    return out
+  end
+
   local function Preview(p)
     W.Pin(p, "Preview", "The chosen frame, built by pfUI from its settings. Pick a frame with the tabs. Click any part of it "
       .. "for its settings; drag a text, the raid mark, the PvP flag, the power bar, the buffs, the portrait, the class icon or "
-      .. "the elite badge to move it (right-click puts it back); "
+      .. "the elite badge to move it (right-click: all its options, or put it back); "
       .. "hold Shift and scroll over a bar, the buffs or a mark to resize it. Scroll the mouse wheel to zoom, drag empty "
       .. "space to move the view, double-click to fit it again. Click this bar to fold it away.", function(p)
       -- (3 Dec 2026, user with a screenshot: "the preview doesn't need to be this big ... compact, options can go
@@ -1729,12 +1703,8 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       cols[2] = W.SideColumn(p, mid, UFSIDE_W + UFMID_W + 2 * UFGAP, UFSIDE_W, UFH, UFRight)
       for _, col in ipairs(cols) do col.Show(UF.cur) end
       UF.sideCols = cols
-      -- what the mouse does, quietly along the bottom of the box
-      local kc = string.format("|cff%02x%02x%02x", math.floor(K.accent[1] * 255), math.floor(K.accent[2] * 255),
-        math.floor(K.accent[3] * 255))
-      local how = W.Font(box:CreateFontString(nil, "OVERLAY"), 10, K.dim[1], K.dim[2], K.dim[3])
-      how:SetPoint("BOTTOM", box, "BOTTOM", 0, 5)
-      how:SetText(kc .. "Click|r settings   " .. kc .. "Drag|r move   " .. kc .. "Wheel|r zoom")
+      -- what the mouse does (22 Dec 2026: the same bar as every page; it was a tiny grey line in the box)
+      W.HowTo(p, W.Row(p, 26, 0, 6), "Right-click: all its options     Click: a part's settings     Drag: move     Shift + wheel: size")
       -- Copy from... | Change together chips | ?  - one line, one height
       -- (4 Dec 2026, user: "this bar should be better look neater all square") one framed strip, everything inside
       -- it the same height, square corners, even chips
@@ -1766,7 +1736,7 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       together:SetFrameLevel(strip:GetFrameLevel() + 2)
       local HELP = {
         { "Click", "a part: its settings" }, { "Faded parts", "switched off: click to pick" },
-        { "Drag", "a part: move it (inside the box)" }, { "Right-click", "a part: put it back" },
+        { "Drag", "a part: move it (inside the box)" }, { "Right-click", "a part: all its options, or put it back" },
         { "Shift + wheel", "a part: its size" }, { "Wheel", "zoom in / out" }, { "Drag", "empty space: move the view" },
         { "Double-click", "fit the view again" }, { "Move frames", "move them on the screen" },
       }
@@ -1944,6 +1914,7 @@ pfUI:RegisterModule("unitframes-options", "vanilla:tbc", function ()
       UF.wrapped = true
       local OpenSection = P.OpenSection
       P.OpenSection = function(key, title)
+        if W.rightMenu then return OpenSection(key, title) end
         local sec = key == "ufframes" and UF.SECTION_OF[title]
         if sec then UF.more = true end
         if sec and sec ~= UF.sec then UF.SetSection(sec, true) elseif sec then UF.Filter() end

@@ -457,7 +457,8 @@ pfUI:RegisterModule("plates-options", "vanilla:tbc", function ()
       .. key .. "Right-click|r  put it back")
     W.HowTo(p, band, how:GetText(), nil, 150)
     -- the test's time left, at the band's right end
-    local status = band:CreateFontString(nil, "OVERLAY")
+    -- (on the bar itself: the bar covers what stands on the band)
+    local status = (band.bar or band):CreateFontString(nil, "OVERLAY")
     status:SetFont(W.UIFont(), 12, "OUTLINE")
     status:SetPoint("RIGHT", band, "RIGHT", -8, 0)
     band:SetScript("OnUpdate", function()
@@ -1254,6 +1255,7 @@ pfUI:RegisterModule("plates-options", "vanilla:tbc", function ()
   }
   P.GO = GO
   function P.OpenSection(key, title)
+    if W.rightMenu and W.TakeRight(key, title) then return end
     key = (O.ALIAS and O.ALIAS[key]) or key -- (24 Nov 2026: an old tab merged into another)
     -- (the window opens first: callers outside it - the gear menu's Options,
     -- a right-click on a set - found nothing happened, 24 Oct 2026)

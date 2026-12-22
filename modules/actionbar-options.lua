@@ -264,11 +264,11 @@ pfUI:RegisterModule("actionbar-options", "vanilla:tbc", function ()
         this.hl:Show()
         GameTooltip:SetOwner(this, "ANCHOR_TOP")
         GameTooltip:AddLine(title)
-        GameTooltip:AddLine("Click to change it", 1, 1, 1)
+        GameTooltip:AddLine("Click: its settings   Right-click: its options here", 1, 1, 1)
         GameTooltip:Show()
       end)
       h:SetScript("OnLeave", function() this.hl:Hide() GameTooltip:Hide() end)
-      h:SetScript("OnClick", function()
+      W.PartClick(h, function()
         -- (the note's target follows what the sample is showing)
         local pg, cd = page, card
         if this.follow then pg, cd = b.notePage or page, b.noteCard or card end
@@ -935,15 +935,6 @@ pfUI:RegisterModule("actionbar-options", "vanilla:tbc", function ()
     AB.bsec = key
     local p = O.pages.abbuttons
     if p then
-      if not keepFolds then
-        -- (only the first card opens; the others stay as you left them)
-        for _, c in ipairs(p.cards) do
-          if AB.BSECTION_OF[c.title] == key then
-            if not W.IsOpen(c) then W.SetOpen(c, true) end
-            break
-          end
-        end
-      end
       AB.BFilter(p)
       local sb = getglobal((p.frame:GetName() or "") .. "ScrollBar")
       if sb then sb:SetValue(0) elseif p.frame.SetVerticalScroll then p.frame:SetVerticalScroll(0) end
@@ -952,26 +943,15 @@ pfUI:RegisterModule("actionbar-options", "vanilla:tbc", function ()
   end
 
   local function ButtonTabs(p)
-    local row = W.Row(p, 24, 0, 6)
+    local row = W.Row(p, 26, 0, 6)
     local n = table.getn(AB.BSECTIONS)
-    local w = math.floor((W.PW - (n - 1) * 4) / n)
+    local w = math.floor((W.PW - (n - 1) * 6) / n)
     local tabs = {}
     for i, s in ipairs(AB.BSECTIONS) do
-      local b = W.Button(row, s[2], w, 22)
-      b:SetPoint("LEFT", row, "LEFT", (i - 1) * (w + 4), 0)
+      local b = W.Button(row, s[2], w, 26)
+      W.Font(b.label, 13, 1, 1, 1)
+      b:SetPoint("LEFT", row, "LEFT", (i - 1) * (w + 6), 0)
       b.key = s[1]
-      local pic = b:CreateTexture(nil, "OVERLAY")
-      pic:SetTexture(ICON .. s[3])
-      pic:SetTexCoord(.08, .92, .08, .92)
-      pic:SetWidth(16)
-      pic:SetHeight(16)
-      pic:SetPoint("LEFT", b, "LEFT", 5, 0)
-      if b.label then
-        b.label:ClearAllPoints()
-        b.label:SetPoint("LEFT", pic, "RIGHT", 5, 0)
-        b.label:SetPoint("RIGHT", b, "RIGHT", -4, 0)
-        b.label:SetJustifyH("LEFT")
-      end
       W.Tip(b, s[2], "Shows: " .. table.concat(s[4], ", ") .. ".")
       b:SetScript("OnClick", function() AB.BSetSection(this.key) end)
       tabs[i] = b
@@ -994,6 +974,7 @@ pfUI:RegisterModule("actionbar-options", "vanilla:tbc", function ()
       AB.bwrapped = true
       local OpenSection = P.OpenSection
       P.OpenSection = function(key, title)
+        if W.rightMenu then return OpenSection(key, title) end
         local sec = key == "abbuttons" and AB.BSECTION_OF[title]
         if sec and sec ~= AB.bsec then AB.BSetSection(sec, true) end
         return OpenSection(key, title)
@@ -1194,7 +1175,7 @@ pfUI:RegisterModule("actionbar-options", "vanilla:tbc", function ()
   end
   AB.ArtList = ArtList
   local function GryPreview(p)
-    W.Pin(p, "Preview", "A bar with your end art, as it will look. Click a picture under it to use it; hold Shift and "
+    W.Pin(p, "Preview", "A bar with your end art, as it will look. Pick the art below; hold Shift and "
       .. "scroll the mouse wheel over the art for a bigger or smaller one. Click this bar to fold it away.", function(pp)
       local box = (W.ZoomBox or W.Box)(pp, 195, nil, 1.5)
       local holder = CreateFrame("Frame", nil, box)
