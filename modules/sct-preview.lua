@@ -101,7 +101,7 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
             local s = e.group == gk and DB().events[e.key]
             if s and not (s.on and s.area == key) then full = false end
           end
-          local l = { { label = full and "None of these here" or "All of these here", fn = function()
+          local l = { { label = full and "Switch all of these off" or "All of these here", fn = function()
             for _, e in ipairs(CT.EVENTS) do
               if e.group == gk then if full then CT:Unsend(e.key) else CT:Send(e.key, key) end end
             end
@@ -116,7 +116,7 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
               local short = string.gsub(e.label, "%s*%(.-%)", "")
               local now = not s.on and "off" or Name(s.area)
               table.insert(l, { label = short .. (on and "" or ("  |cff8a8f99" .. now .. "|r")), on = on,
-                tip = e.label .. "\n" .. (on and "Shows here. Click: not here any more." or "Click: show it here. Now: " .. now .. "."), fn = function()
+                tip = e.label .. "\n" .. (on and "Shows here. Click: off." or "Click: show it here. Now: " .. now .. "."), fn = function()
                   if on then CT:Unsend(e.key) else CT:Send(e.key, key) end
                   Changed(M)
                 end })
@@ -128,6 +128,69 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
     end
     return out
   end
+  -- (22 Dec 2026, user: "could we also get the glow and crit and colour behaviour in this menu") a place's crits, glow
+  -- and colours: the page's own settings (CT.PlaceCtls), and the colour of every message that shows here
+  local function Dot(r, g, b) return "|cff" .. string.gsub(W.Hex(r, g, b), "#", "") .. "\226\150\160|r " end
+  local function Lines(what, key)
+    local l = { w = 340 }
+    for _, c in ipairs(CT.PlaceCtls(what, key)) do table.insert(l, W.CtlLine(c)) end
+    return l
+  end
+  -- a choice as ticked lines
+  local function Choices(l, M, c)
+    local now = c.get()
+    for _, o in ipairs(c.options) do
+      local k = o.key
+      table.insert(l, { label = W.T(o.label), on = now == k, tip = W.T(o.tip), fn = function() c.set(k) Changed(M) end })
+    end
+  end
+  local function OnOff(v) return v and "|cff55dd66" .. W.T("On") .. "|r" or "|cffe07070" .. W.T("Off") .. "|r" end
+  function CT.LookLines(M, key)
+    local function T() return key == "plate" and DB().plates or DB().areas[key] end
+    -- (22 Dec 2026, user: "right click menu and in options to remove or add the name")
+    local function Say(label, what, tip)
+      return { label = label, tip = tip, on = CT.EV.Says(key, what) and true or false, val = OnOff(CT.EV.Says(key, what)), fn = function()
+        T()[what] = not CT.EV.Says(key, what)
+        Changed(M)
+      end }
+    end
+    return {
+      Say("Mob or player name", "names", "\"Elder Mottled Boar: 133\". Ticked: the name is written here."),
+      Say("Spell name", "spellNames", "\"133 (Shoot)\". Ticked: the spell is written here."),
+      { label = "Crits", tip = "How crits appear here, how big, and which way they go.", sub = function() return Lines("crits", key) end },
+      { label = "Glow", tip = "The flash behind the text here.", sub = function()
+        local l = { w = 340 }
+        local ctls = CT.PlaceCtls("glow", key)
+        Choices(l, M, ctls[1])
+        table.insert(l, { rule = true })
+        table.insert(l, W.CtlLine(ctls[2]))
+        return l
+      end },
+      { label = "Colours", tip = "The colour of crits here, and of each message.", sub = function()
+        local l = { { label = "CRITS", head = true } }
+        Choices(l, M, CT.PlaceCtls("colour", key)[1])
+        local own = table.getn(l)
+        l[own].label = Dot(CT.OwnCrit(T())) .. l[own].label
+        l[own].close, l[own].fn = true, function() CT.PickOwnCrit(key, function() Changed(M) end) end
+        table.insert(l, { rule = true })
+        table.insert(l, { label = "MESSAGES HERE", head = true })
+        local n = 0
+        for _, ev in ipairs(CT.EVENTS) do
+          local e = ev
+          local s = DB().events[e.key]
+          if s and s.on and s.area == key and (e.group ~= "obg" or IsAddOnLoaded("OctoBG")) then
+            n = n + 1
+            table.insert(l, { label = Dot(s.r, s.g, s.b) .. string.gsub(e.label, "%s*%(.-%)", ""), close = true,
+              tip = "Click: pick its colour. The same colour as on Messages and sounds.", fn = function()
+                CT.PickMessage(e.key, function() Changed(M) end)
+              end })
+          end
+        end
+        if n == 0 then table.insert(l, { label = "none yet", head = true }) end
+        return l
+      end },
+    }
+  end
   function CT.AreaLines(M, key, onPick)
     local a = DB().areas[key]
     local out = { { label = Name(key), head = true } }
@@ -136,6 +199,7 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
     for _, l in ipairs(CT.MessageLines(M, key)) do table.insert(out, l) end
     table.insert(out, { rule = true })
     if key == "plate" then
+      for _, l in ipairs(CT.LookLines(M, key)) do table.insert(out, l) end
       table.insert(out, { label = "Its options", close = true, fn = function() if onPick then onPick("plate") end end })
       return out
     end
@@ -156,7 +220,8 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
       end
       return l
     end })
-    table.insert(out, { label = "Show this area", on = a.enabled, fn = function() Set("enabled", not a.enabled) end })
+    for _, l in ipairs(CT.LookLines(M, key)) do table.insert(out, l) end
+    table.insert(out, { label = "Show this area", on = a.enabled, val = OnOff(a.enabled), fn = function() Set("enabled", not a.enabled) end })
     table.insert(out, { label = "Test it", fn = function()
       CT:Show("1234", 1, 1, 1, key, {})
       CT:Show("5678", 1, .82, .2, key, { crit = true })
@@ -514,7 +579,10 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
     local function Get()
       local o = table.remove(M.pool)
       if not o then
-        o = { fs = top:CreateFontString(nil, "OVERLAY") }
+        o = { fs = top:CreateFontString(nil, "OVERLAY"), glow = top:CreateTexture(nil, "ARTWORK") }
+        o.glow:SetTexture(B.U.MEDIA .. "burst")
+        o.glow:SetBlendMode("ADD")
+        o.glow:SetPoint("CENTER", o.fs, "CENTER", 0, 0)
       end
       return o
     end
@@ -608,8 +676,18 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
       if crit and db.critLook then text = CT.Mark(db.critLook.mark, text) end
       o.fs:SetText(text)
       local r, g, b = s[2], s[3], s[4]
-      if crit and db.critLook and db.critLook.tint then r, g, b = db.critLook.r, db.critLook.g, db.critLook.b end
+      if crit and db.critLook then r, g, b = CT.CritColour(a or P, r, g, b) end
       o.fs:SetTextColor(r, g, b)
+      local shines, gs = false, 1
+      if db.critLook then shines, gs = CT.GlowOf(a or P, crit) end
+      o.shines = shines
+      if shines then
+        o.glowW, o.glowH = math.max((o.fs:GetStringWidth() or 0) * 1.35, o.size * 2.5) * gs, o.size * 2.4 * gs
+        o.glow:SetVertexColor(r, g, b)
+        o.glow:Show()
+      else
+        o.glow:Hide()
+      end
       if db.shadow then o.fs:SetShadowOffset(1, -1) else o.fs:SetShadowOffset(0, 0) end
       o.anchor = spot.anchor or a and M.rects[key] or plate
       o.start = GetTime()
@@ -658,6 +736,11 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
         if math.abs(px) > VW / 2 - 4 or math.abs(py) > VH / 2 - 4 then al = 0 end
       end
       o.fs:SetAlpha(al)
+      if o.shines then
+        o.glow:SetWidth(o.glowW * sc)
+        o.glow:SetHeight(o.glowH * sc)
+        o.glow:SetAlpha(al * ((e < .5) and (.95 - e * .9) or .5))
+      end
       return true
     end
 
@@ -679,6 +762,7 @@ pfUI:RegisterModule("sct-preview", "vanilla", function ()
           i = i + 1
         else
           o.fs:Hide()
+          o.glow:Hide()
           table.remove(M.live, i)
           table.insert(M.pool, o)
         end
