@@ -58,10 +58,11 @@ local X = 6        -- page margin
 local COLS, CGAP = 3, 14 -- (22 Dec 2026, the wide window) settings side by side in a card, and the room between them
 local HALF         -- the width of one of them (a cell of the grid)
 local COL2         -- from one column's left edge to the next
--- w = page body width; W.CW = width inside a card
+-- w = page body width; W.CW = width inside a card; W.PW = a card's own width, which a pinned preview has too
 function W.SetWidth(w)
   W.WIDTH = w
   W.CW = w - 32
+  W.PW = w - 2 * X
   HALF = math.floor((W.CW - (COLS - 1) * CGAP) / COLS)
   COL2 = HALF + CGAP
 end
@@ -872,16 +873,16 @@ function W.Pin(p, title, tip, build)
   -- "Hide preview" word at the top right and one thin line under the strip. (8 Nov - 24 Nov it was a capitals
   -- label + soft panel, with a framed box inside.)
   local head = CreateFrame("Button", nil, pin)
-  head:SetPoint("TOPRIGHT", pin, "TOPRIGHT", 0, 0)
+  head:SetPoint("TOPRIGHT", pin, "TOPRIGHT", -X, 0)
   head:SetWidth(130)
   head:SetHeight(PIN_HEAD)
   -- (17 Nov 2026, user: "all preview boxes should be collapsable also with easy to see collapse menu")
   local fold = CreateFrame("Button", nil, head)
   fold:SetWidth(120)
   fold:SetHeight(PIN_HEAD)
-  fold:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+  fold:SetPoint("RIGHT", head, "RIGHT", 0, 0)
   fold.arrow = W.Arrow(fold, 7, "up", C.dim)
-  fold.arrow:SetPoint("RIGHT", fold, "RIGHT", -2, 0)
+  fold.arrow:SetPoint("RIGHT", fold, "RIGHT", 0, 0)
   fold.t = W.Font(fold:CreateFontString(nil, "OVERLAY"), 10, C.dim[1], C.dim[2], C.dim[3])
   fold.t:SetPoint("RIGHT", fold.arrow, "LEFT", -5, 0)
   fold:SetScript("OnEnter", function() this.t:SetTextColor(C.accent[1], C.accent[2], C.accent[3]) end)
@@ -894,14 +895,15 @@ function W.Pin(p, title, tip, build)
   -- the one thin line under the strip
   local rule = W.Fill(pin, C.cardLine, 1, "ARTWORK")
   rule:SetHeight(1)
-  rule:SetPoint("BOTTOMLEFT", pin, "BOTTOMLEFT", 0, 0)
-  rule:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 0, 0)
+  rule:SetPoint("BOTTOMLEFT", pin, "BOTTOMLEFT", X, 0)
+  rule:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", -X, 0)
   local inner = CreateFrame("Frame", nil, pin)
-  inner:SetPoint("TOPLEFT", pin, "TOPLEFT", 10, -PIN_HEAD + 4)
-  inner:SetWidth(W.CW)
+  -- (22 Dec 2026, user: "Square up all pages") the strip starts and ends where the cards under it do
+  inner:SetPoint("TOPLEFT", pin, "TOPLEFT", X, -PIN_HEAD + 4)
+  inner:SetWidth(W.PW)
   inner:SetHeight(1)
   -- the widgets go into the strip while build runs; inPin: boxes there draw no frame of their own
-  local c = { parent = inner, x0 = 0, y0 = 0, lastX = 0, width = W.CW, inPin = true }
+  local c = { parent = inner, x0 = 0, y0 = 0, lastX = 0, width = W.PW, inPin = true }
   local was = p.cur
   p.cur = c
   build(p)
@@ -1528,7 +1530,8 @@ function W.Heading(p, text, o)
   p.headingSame = Same(tab) or Same(gr and gr.name) or nil
   fs:SetText(p.headingSame and "" or text)
   if p.headingSame then fs:SetHeight(16) end
-  Put(p, fs, 2, 6)
+  local first = not p.last
+  Put(p, fs, 0, 6)
   if p.icon and p.headingIcon then
     local ic = p.body:CreateTexture(nil, "ARTWORK")
     ic:SetTexture(p.icon)
@@ -1569,9 +1572,10 @@ function W.Heading(p, text, o)
     h.guide = guide
     p.howLink = h
   end
+  local sw
   if o.on then
-    local sw = W.Switch(p.body, o.on[1], o.on[2], o.on[3])
-    sw:SetPoint("TOPRIGHT", p.body, "TOPRIGHT", -X - 2, -6)
+    sw = W.Switch(p.body, o.on[1], o.on[2], o.on[3])
+    sw:SetPoint("TOPRIGHT", p.body, "TOPRIGHT", -X, -6)
     Track(p, { Refresh = sw.Refresh })
   end
   Index(p, text, o.about, fs)
@@ -1580,6 +1584,11 @@ function W.Heading(p, text, o)
   line:SetHeight(1)
   if p.headingSame then line:SetAlpha(0) end -- (nothing to underline)
   Put(p, line, 0, p.headingSame and 0 or 8)
+  -- (22 Dec 2026: the Meters pages have their two big halves above the heading, and the switch lay on them)
+  if sw and not first then
+    sw:ClearAllPoints()
+    sw:SetPoint("BOTTOMRIGHT", line, "TOPRIGHT", 0, 4)
+  end
   GuideBox(p)
   if o.text then
     local n = W.Font(p.body:CreateFontString(nil, "OVERLAY"), 11, C.dim[1], C.dim[2], C.dim[3])
@@ -1703,15 +1712,16 @@ function W.Card(p, title, o)
   head:SetHeight(CARD_HEAD)
   -- (22 Dec 2026, "as clean as" EllesmereUI's: no plate, no picture) the arrow, the name, one thin line
   local icon = W.Arrow(head, 7, "down", C.dim)
-  icon:SetPoint("LEFT", head, "LEFT", 4, 0)
-  local t = W.Font(head:CreateFontString(nil, "OVERLAY"), 11, C.label[1], C.label[2], C.label[3])
+  icon:SetPoint("LEFT", head, "LEFT", 10, 0)
+  -- (22 Dec 2026, user: "the titles should be better to see") 13 px in the bright title colour, was 11 in the label tone
+  local t = W.Font(head:CreateFontString(nil, "OVERLAY"), 13, C.title[1], C.title[2], C.title[3])
   t:SetPoint("LEFT", icon, "RIGHT", 7, 0)
   t:SetText(W.Caps(title))
   -- the thin line from the label to the right edge (or to the switch)
   local rule = W.Fill(head, C.cardLine, 1, "ARTWORK")
   rule:SetHeight(1)
   rule:SetPoint("LEFT", t, "RIGHT", 10, 0)
-  rule:SetPoint("RIGHT", head, "RIGHT", o.on and -48 or 0, 0)
+  rule:SetPoint("RIGHT", head, "RIGHT", o.on and -84 or -10, 0)
   -- hover: the label turns white
   head:SetScript("OnEnter", function()
     t:SetTextColor(C.text[1], C.text[2], C.text[3])
@@ -1723,7 +1733,7 @@ function W.Card(p, title, o)
     end
   end)
   head:SetScript("OnLeave", function()
-    t:SetTextColor(C.label[1], C.label[2], C.label[3])
+    t:SetTextColor(C.title[1], C.title[2], C.title[3])
     GameTooltip:Hide()
   end)
   local inside = CreateFrame("Frame", nil, card)
@@ -1748,7 +1758,7 @@ function W.Card(p, title, o)
   end
   if o.on then
     local sw = W.Switch(head, o.on[1], o.on[2], o.on[3])
-    sw:SetPoint("RIGHT", head, "RIGHT", -4, 0)
+    sw:SetPoint("RIGHT", head, "RIGHT", -10, 0)
     Track(p, { Refresh = sw.Refresh })
   end
   -- (octo, user 20 Oct: "get rid of so much text") the card's line of
@@ -2438,6 +2448,136 @@ function W.LongMenu(anchor, options, width, onPick)
   Filter(true)
   menu.rows, menu.box = rows, box
   return menu
+end
+
+-- (22 Dec 2026, user: "right clicks on areas similar to our cdm preview") a menu at the mouse with lists beside it.
+-- lines() -> { label, fn, sub (function -> lines), on (tick), head, rule, red, tip, close (the click shuts it) }.
+-- A pick applies at once and the menu stays open with fresh lines; it goes when the mouse has left it for a moment.
+do
+  local ROW = 19
+  local function Panel()
+    local f = CreateFrame("Frame", nil, UIParent)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    W.Flat(f, C.card, 1, C.lineHi)
+    f.rows = {}
+    f:Hide()
+    return f
+  end
+  local function Row(f, i)
+    local r = f.rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, f)
+    r:SetHeight(ROW)
+    r:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -4 - (i - 1) * ROW)
+    r:SetPoint("RIGHT", f, "RIGHT", -1, 0)
+    r.hl = r:CreateTexture(nil, "BACKGROUND")
+    r.hl:SetAllPoints(r)
+    r.hl:SetTexture(U.WHITE)
+    r.hl:SetVertexColor(C.accent[1], C.accent[2], C.accent[3], .25)
+    r.hl:Hide()
+    r.tick = r:CreateTexture(nil, "ARTWORK")
+    r.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    r.tick:SetWidth(16)
+    r.tick:SetHeight(16)
+    r.tick:SetPoint("LEFT", r, "LEFT", 5, 0)
+    r.text = W.Font(r:CreateFontString(nil, "OVERLAY"), 12, C.text[1], C.text[2], C.text[3])
+    r.text:SetPoint("LEFT", r, "LEFT", 24, 0)
+    r.text:SetPoint("RIGHT", r, "RIGHT", -22, 0)
+    r.text:SetJustifyH("LEFT")
+    r.more = W.Font(r:CreateFontString(nil, "OVERLAY"), 12, C.dim[1], C.dim[2], C.dim[3])
+    r.more:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r.rule = r:CreateTexture(nil, "ARTWORK")
+    r.rule:SetTexture(U.WHITE)
+    r.rule:SetVertexColor(C.line[1], C.line[2], C.line[3], 1)
+    r.rule:SetHeight(1)
+    r.rule:SetPoint("LEFT", r, "LEFT", 8, 0)
+    r.rule:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r:SetScript("OnEnter", function()
+      local d = this.d
+      if not d or d.rule then return end
+      if d.fn or d.sub then this.hl:Show() end
+      if d.tip then
+        GameTooltip:SetOwner(this, "ANCHOR_LEFT")
+        GameTooltip:SetText(d.label, C.title[1], C.title[2], C.title[3])
+        GameTooltip:AddLine(d.tip, 1, 1, 1, 1)
+        GameTooltip:Show()
+      end
+      if not d.head then W.TreeSub(this) end
+    end)
+    r:SetScript("OnLeave", function() this.hl:Hide() GameTooltip:Hide() end)
+    r:SetScript("OnClick", function()
+      local d = this.d
+      if not d or not d.fn then return end
+      local m = W.tree
+      if d.close then m:Hide() end
+      d.fn()
+      if not d.close and m:IsShown() then W.TreeRefresh() end
+    end)
+    f.rows[i] = r
+    return r
+  end
+  local function Fill(f, lines, w)
+    f:SetWidth(w)
+    for i, d in ipairs(lines) do
+      local r = Row(f, i)
+      r.d = d
+      r.text:SetText(d.rule and "" or d.label)
+      local c = d.head and C.accent or d.red and { 1, .4, .4 } or C.text
+      r.text:SetTextColor(c[1], c[2], c[3])
+      r.text:SetPoint("LEFT", r, "LEFT", d.head and 9 or 24, 0)
+      r.more:SetText(d.sub and ">" or "")
+      if d.on then r.tick:Show() else r.tick:Hide() end
+      if d.rule then r.rule:Show() else r.rule:Hide() end
+      r:Show()
+    end
+    for i = table.getn(lines) + 1, table.getn(f.rows) do f.rows[i].d = nil f.rows[i]:Hide() end
+    f:SetHeight(table.getn(lines) * ROW + 8)
+  end
+  function W.TreeSub(row)
+    local m = W.tree
+    if row:GetParent() ~= m then return end
+    if not row.d.sub then m.subAt = nil m.sub:Hide() return end
+    m.subAt = row.i
+    Fill(m.sub, row.d.sub(), 250)
+    m.sub:ClearAllPoints()
+    m.sub:SetPoint("TOPLEFT", row, "TOPRIGHT", 2, 4)
+    m.sub:Show()
+  end
+  function W.TreeRefresh()
+    local m = W.tree
+    Fill(m, m.lines(), 210)
+    for i, r in ipairs(m.rows) do r.i = i end
+    local r = m.subAt and m.rows[m.subAt]
+    if m.sub:IsShown() and r and r.d and r.d.sub then Fill(m.sub, r.d.sub(), 250) else m.sub:Hide() end
+  end
+  function W.TreeMenu(lines)
+    local m = W.tree
+    if not m then
+      m = Panel()
+      m.sub = Panel()
+      m.sub:SetFrameLevel(m:GetFrameLevel() + 5)
+      m:SetScript("OnUpdate", function()
+        if MouseIsOver(this) or (this.sub:IsShown() and MouseIsOver(this.sub)) then this.away = 0 return end
+        this.away = (this.away or 0) + (arg1 or 0)
+        if this.away > 1.2 then this:Hide() end
+      end)
+      m:SetScript("OnHide", function() this.sub:Hide() end)
+      table.insert(W.menus, m)
+      W.tree = m
+    end
+    m:Hide()
+    m.lines, m.away, m.subAt = lines, 0, nil
+    m.sub:Hide()
+    W.TreeRefresh()
+    local x, y = GetCursorPosition()
+    local s = UIParent:GetEffectiveScale() or 1
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (x or 0) / s - 6, (y or 0) / s + 6)
+    m:Show()
+    return m
+  end
 end
 
 function W.Menu(anchor, options, width, onPick)
@@ -3290,9 +3430,10 @@ end
 -- the 5th field) lights the button while it returns true. Buttons grow to
 -- fit their words.
 function W.Buttons(p, list)
+  local mid = Cur(p).inPin or list.mid -- (list.mid: centred outside a preview strip too)
   local row = W.Row(p, 24, 0, 6)
   local x = 0
-  local lit = {}
+  local lit, all = {}, {}
   for i = 1, table.getn(list) do
     local d = list[i]
     local w = d[3] or 130
@@ -3310,7 +3451,20 @@ function W.Buttons(p, list)
     W.Tip(b, d[4] and d[1], d[4])
     Index(p, d[1], d[4], row, b)
     if b.on then table.insert(lit, b) end
+    table.insert(all, b)
     x = x + w + 6
+  end
+  -- (22 Dec 2026, user: "Centre stuff") under a preview the buttons stand in the middle, like the preview over them
+  -- (a row that would run past the edge closes its gaps instead)
+  local over, n = (x - 6) - row:GetWidth(), table.getn(all)
+  local at, gap = 0, 6
+  if over > 0 and n > 1 then gap = math.max(1, 6 - over / (n - 1)) elseif mid and over < 0 then at = math.floor(-over / 2) end
+  if at > 0 or gap < 6 then
+    for _, b in ipairs(all) do
+      b:ClearAllPoints()
+      b:SetPoint("LEFT", row, "LEFT", at, 0)
+      at = at + b:GetWidth() + gap
+    end
   end
   if table.getn(lit) > 0 then
     local function Paint()

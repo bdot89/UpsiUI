@@ -22,7 +22,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
   local function On(key) return G()[key] == "1" end
   local function Num(key, d) return tonumber(G()[key]) or d end
 
-  local PRIORITY = { retry = 1, stop = 2, death = 3, key = 9 }
+  local PRIORITY = { retry = 1, stop = 2, death = 3, pile = 4, key = 9 }
   local SETTLE_MIN, SETTLE_MAX = .35, 1.25
   local WALK_TIMEOUT = 6
 
@@ -174,6 +174,28 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     table.insert(t, string.format("%.2f %s %s %s", GetTime(), what, guid and string.sub(tostring(guid), -6) or "-", tostring(more or "")))
     while table.getn(t) > 300 do table.remove(t, 1) end
   end
+  -- what the open window holds, for the trace: item number, quality, "coin", "?" = not known to the client yet
+  local function Holds()
+    local s = ""
+    for i = 1, (_G.GetNumLootItems and _G.GetNumLootItems() or 0) do
+      if _G.LootSlotIsCoin and _G.LootSlotIsCoin(i) then s = s .. " coin"
+      else
+        local tex, _, _, q = _G.GetLootSlotInfo(i)
+        local link = _G.GetLootSlotLink and _G.GetLootSlotLink(i)
+        local _, _, id = string.find(type(link) == "string" and link or "", "item:(%d+)")
+        s = s .. " " .. (id and (id .. "q" .. tostring(q)) or tex and "?" or "gone")
+      end
+    end
+    return s
+  end
+  -- (22 Dec 2026, user's trace: looted, .1 s later a pass asked the same corpse again, no answer, and for a second the
+  -- client refused every other loot) the server takes a moment to say a corpse is empty: until then it is left alone.
+  -- Still lootable after that (a full bag): asked again as before.
+  local function Rest(guid, sec)
+    if not guid then return end
+    local g, till = Key(guid), GetTime() + sec
+    if not st.known[g] or st.known[g] < till then st.known[g] = till end
+  end
   -- A loot request the server never answers stays held by the client: with no window open CloseLoot does not free it, and
   -- it refuses every later loot (ClassicAPI issue #113). ClassicAPI's LootUnitItem frees it: asked for an item that is
   -- not there it waits, then releases what went unanswered.
@@ -268,7 +290,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
   end
   function AL.ItemMode()
     local LF = pfUI.lootfilter
-    if LF and LF.Active and LF.Active() then return true end
+    if LF and LF.Active and LF.Active() and (not LF.Leaves or LF.Leaves()) then return true end
     if AL.GroupTake() then return true end
     -- the master looter leaves blues but the threshold is epic: a sweep would take them
     local th = AL.Threshold()
@@ -502,6 +524,82 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
       if _G.GetMasterLootCandidate(c) == me then return c end
     end
   end
+  -- (22 Dec 2026, user: "this rule should pop up and remind you once a session as it leaves loot. As masterloot i
+  -- change this alot but should be OFF as standard") the settings of yours that leave loot right now -> lines of
+  -- text, what switches them all back to the standard
+  local TAKE = { green = "In a group: only greens and better", coins = "In a group: only coins and quest items" }
+  local HAND = { ["3"] = "Master looter: blues and epics are left", all = "Master looter: everything is left" }
+  function AL.LeftBy()
+    local out, off = {}, {}
+    local LF = pfUI.lootfilter
+    if LF and LF.Leaves and LF.Leaves() then
+      local list = LF.List()
+      for i = 1, table.getn(list) do
+        local r = list[i]
+        if r.on == "1" and r.act == "skip" then
+          table.insert(out, "Loot Filter: " .. (r.name or "Rule"))
+          table.insert(off, function() r.on = "0" end)
+        end
+      end
+    end
+    if AL.GroupTake() then
+      table.insert(out, TAKE[G().grouptake])
+      table.insert(off, function() G().grouptake = "all" end)
+    end
+    if AL.Threshold() and AL.IAmMaster() and HAND[G().mlleave] then
+      table.insert(out, HAND[G().mlleave])
+      table.insert(off, function() G().mlleave = "4" end)
+    end
+    return out, function() for i = 1, table.getn(off) do off[i]() end end
+  end
+  -- once a session: a /reload goes on with the same one (the last time we were in the world is remembered)
+  local function Reminded(set)
+    local c = rawget(_G, "pfUI_cache")
+    if type(c) ~= "table" then return st.reminded end
+    local me = (_G.UnitName("player")) or "?"
+    c.lootremind = c.lootremind or {}
+    if set then
+      st.reminded = true
+      c.lootremind[me] = time()
+    end
+    return st.reminded
+  end
+  function AL.RemindSession(leaving)
+    local c = rawget(_G, "pfUI_cache")
+    if type(c) ~= "table" or type(c.lootremind) ~= "table" then return end
+    -- (st.me: no unit is asked for while the world goes away)
+    if leaving then
+      if st.reminded and st.me then c.lootremind[st.me] = time() end
+      return
+    end
+    st.me = (_G.UnitName("player"))
+    local at = st.me and tonumber(c.lootremind[st.me])
+    if at and time() - at >= 0 and time() - at < 120 then st.reminded = true end
+  end
+  local function StepRemind()
+    if not st.remind or st.walking or st.opening or st.manual or st.handWin or Combat() then return end
+    local d = rawget(_G, "pfQuestionDialog")
+    if d and d.IsShown and d:IsShown() then return end -- (another question is up: after it)
+    st.remind = nil
+    if Reminded() or not On("remind") then return end
+    local lines, off = AL.LeftBy()
+    if table.getn(lines) == 0 then return end
+    st.me = st.me or (_G.UnitName("player"))
+    Reminded(true)
+    CreateQuestionDialog("|cff33ffccAuto Loot|r is leaving loot behind.\n\n|cffffffff" .. table.concat(lines, "\n") .. "|r\n",
+      { "Switch off", function()
+        off()
+        st.known, st.tried = {}, {} -- (what was left comes now)
+        AL.Want("pile", .1)
+      end }, { "Keep it" })
+  end
+  -- something stayed because of a rule: why = AL.Decide's answer
+  function AL.LeftOne(why)
+    if st.reminded or st.remind or why == "group" or why == "bind on pickup" then return end
+    if why == "to hand out" and not HAND[G().mlleave] then return end
+    st.remind = true
+  end
+
   -- the open loot window: take what the rules allow -> how many slots were taken, how many wait for the master
   -- looter's hand, how many bind on pickup items were left. noself: give yourself nothing over the threshold.
   -- guid: the corpse, when it is known (bind on pickup is then taken without the question)
@@ -560,6 +658,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
             refused = refused + 1
             st.skipped = (st.skipped or 0) + 1
             st.lastSkip = { name = link or ("item " .. id), why = why }
+            AL.LeftOne(why)
             if (over and master) or why == "to hand out" then left = left + 1
             elseif why == "bind on pickup" then bop = bop + 1 end
           end
@@ -796,6 +895,13 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
       AL.MasterQueue(res, key, now, not (key or (On("mlopen") and not later) or AL.HandTool()))
       st.handKey = key
     end
+    if threshold and master and HAND[G().mlleave] then
+      -- (an area loot opens no window for what it leaves to hand out)
+      local items, leave = AL.Normalize(res), AL.LeaveQ(threshold)
+      for i = 1, table.getn(items) do
+        if items[i].quality and items[i].quality >= leave then AL.LeftOne("to hand out") break end
+      end
+    end
     if threshold and master then threshold = math.min(threshold, AL.LeaveQ(threshold)) end
     -- what was left for the group (or by the filter) is not looked at again for a minute; full bags: it is
     if (AL.FreeSlots() or 1) > 0 then
@@ -930,6 +1036,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
       Done(now)
     end
     StepHand(now, moving)
+    StepRemind()
     if st.want and st.due and now >= st.due and not moving and not AL.Blocked(now) then AL.Run(now) end
     if st.summary and now >= st.recordUntil and not st.walking then
       st.summary = nil
@@ -969,7 +1076,15 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     local guid, kind = st.opening, st.openKind
     if not guid and not st.click and st.late and now < st.late.till then guid, kind = st.late.guid, st.late.kind end
     st.late = nil
-    Trace("window", guid or (st.click and st.click.guid), (guid and kind or "yours") .. ", " .. tostring(_G.GetNumLootItems and _G.GetNumLootItems()) .. " slots")
+    -- our request had no answer for long and you clicked another corpse since: this window is that one, not ours
+    -- (it was taken for ours, hidden and shut)
+    if guid and st.opening and st.click and not st.click.far and Key(st.click.guid) ~= Key(guid)
+      and st.click.from > st.openAt and now - st.openAt > .3 + 2 * Lag() then
+      Trace("yours, not", guid)
+      guid, st.opening = nil, nil
+    end
+    st.lookedAt = now
+    Trace("window", guid or (st.click and st.click.guid), (guid and kind or "yours") .. ", " .. tostring(_G.GetNumLootItems and _G.GetNumLootItems()) .. " slots:" .. Holds())
     -- the very corpse you clicked meanwhile: yours
     if guid and st.click and Key(st.click.guid) == Key(guid) then guid, st.opening = nil, nil end
     if guid then
@@ -993,7 +1108,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
           -- the server is telling the client about it right now: this corpse again in a moment
           t.till = now + .5
           AL.Want("retry", .5)
-        end
+        elseif unknown == 0 and e.refused == 0 and n > 0 then Rest(guid, 2) end
         Close()
         st.nextAt = now
       end
@@ -1010,6 +1125,9 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     -- Shift to keep it open and pick by hand; the master looter's window stays open while it holds items to hand out.
     if On("enable") then
       if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then AL.TakeCoins() return end
+      -- (22 Dec 2026, user: "kill 5 mobs in a pile one auto loot should loot EVERYTHING IN ONE") the corpses around
+      -- it come too, in one area loot, as soon as this window is shut (OnClosed)
+      st.pile = true
       AL.TakeYours(now)
     end
   end
@@ -1021,11 +1139,16 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
       Trace("took", st.winGuid or "-", n .. " (yours), left " .. left .. ", bop " .. bop .. ", unknown " .. unknown)
       st.again = unknown > 0 and try < 8 and { at = now + .25, try = try + 1 } or nil
       if left == 0 and bop == 0 and unknown == 0 and refused == 0 then
+        -- (nothing in it at all: what is left there is someone else's)
+        Rest(st.winGuid, n > 0 and 2 or 10)
         st.shutYours = now + .3
         st.shutLast = now + .5 + 2 * Lag() -- (a slow connection: the slots empty later than .3 s)
         -- (17 Dec 2026, Dziovanis: "while mining it opens loot table and closes it again") everything goes: the
         -- window stays invisible until it is shut; it shows again if something is still in it then (full bags)
         AL.Veil(true)
+      elseif unknown == 0 and st.winGuid then
+        -- (what stays was your choice to look at: the area loot after it does not open this one again)
+        st.known[Key(st.winGuid)] = now + 60
       end
     end
   end
@@ -1052,6 +1175,11 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     st.again, st.bind = nil, nil
     st.nextAt, st.handAt = now + .2, now
     if st.click then st.click.old = nil end
+    if st.pile then
+      st.pile = nil
+      -- (a moment for the server to say that this corpse is empty)
+      if On("enable") then AL.Want("pile", .1 + 2 * Lag()) end
+    end
   end
 
   -- --------------------------------------------------------------- events
@@ -1059,7 +1187,7 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
   AL.driver = f
   local events = { "LOOT_OPENED", "LOOT_CLOSED", "LOOT_BIND_CONFIRM", "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_REGEN_ENABLED",
     "CHAT_MSG_LOOT", "PLAYER_MONEY", "SPELLCAST_START", "SPELLCAST_CHANNEL_START", "SPELLCAST_STOP", "SPELLCAST_CHANNEL_STOP",
-    "SPELLCAST_INTERRUPTED", "SPELLCAST_FAILED", "PARTY_LOOT_METHOD_CHANGED" }
+    "SPELLCAST_INTERRUPTED", "SPELLCAST_FAILED", "PARTY_LOOT_METHOD_CHANGED", "UI_ERROR_MESSAGE" }
   for _, e in ipairs(events) do f:RegisterEvent(e) end
   local function Valid(e) return _G.C_EventUtils and type(_G.C_EventUtils.IsEventValid) == "function" and _G.C_EventUtils.IsEventValid(e) end
   if Valid("UNIT_DIED") then f:RegisterEvent("UNIT_DIED") else f:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH") end
@@ -1110,6 +1238,9 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     elseif e == "SPELLCAST_START" or e == "SPELLCAST_CHANNEL_START" then st.cast = GetTime()
     elseif e == "SPELLCAST_STOP" or e == "SPELLCAST_CHANNEL_STOP" or e == "SPELLCAST_INTERRUPTED" or e == "SPELLCAST_FAILED" then
       st.cast = nil
+    elseif e == "UI_ERROR_MESSAGE" then
+      -- (why the server kept something back: in the trace)
+      if st.lookedAt and GetTime() - st.lookedAt < 1.5 then Trace("error", nil, _G.arg1) end
     elseif e == "PLAYER_CONTROL_LOST" then st.lost = true
     elseif e == "PLAYER_CONTROL_GAINED" then st.lost = nil
     elseif e == "PARTY_LOOT_METHOD_CHANGED" then st.known = {}
@@ -1118,12 +1249,15 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
       if st.later then st.later, st.known = nil, {} end
       if st.want or On("death") then AL.Want("retry", .5) end
     elseif e == "PLAYER_LEAVING_WORLD" then
+      AL.RemindSession(true)
+      st.remind = nil
       st.want, st.due, st.walking, st.manual, st.cast, st.lost, st.wasMoving = nil, nil, nil, nil, nil, nil, nil
       st.queue, st.opening, st.hand, st.handWin, st.click, st.late, st.down = nil, nil, nil, nil, nil, nil, nil
-      st.seen, st.itemPass, st.passKey, st.max, st.winGuid = nil, nil, nil, nil, nil
+      st.seen, st.itemPass, st.passKey, st.max, st.winGuid, st.pile = nil, nil, nil, nil, nil, nil
       st.known, st.tried, st.lastAsk, st.lookAt, st.shutAt = {}, {}, nil, nil, nil
     elseif e == "PLAYER_ENTERING_WORLD" then
       AL.Hook()
+      AL.RemindSession()
       st.moneyBase = _G.GetMoney and _G.GetMoney() or 0
       lastX = nil
       -- the AutoAreaLoot addon does the same job: only one may loot
@@ -1148,7 +1282,8 @@ pfUI:RegisterModule("autoloot", "vanilla", function ()
     acc = acc + (_G.arg1 or 0)
     if acc < .05 then return end
     acc = 0
-    if st.shutYours and GetTime() >= st.shutYours then
+    -- (shut the moment the server has given everything: the rest of the pile waits for it)
+    if st.shutYours and (GetTime() >= st.shutYours or (st.manual and AL.LeftInWindow() == 0)) then
       local left = st.manual and AL.LeftInWindow() or 0
       if left > 0 and GetTime() < (st.shutLast or 0) then st.shutYours = GetTime() + .1
       else

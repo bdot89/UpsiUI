@@ -22,6 +22,10 @@ local N = pfUI.octonew
 
 N.LIST = N.LIST or {}
 local SEED = {
+  { id = "ctownareas", page = "ctareas", label = "Name", card = "This area", ver = "1.7.3",
+    text = "Combat Text > Scrolling areas: make areas of your own, and right-click any area in the preview to pick which messages show there." },
+  { id = "ctkills", page = "ctevents", label = "Your killing blows", card = "Killing blows", ver = "1.7.3",
+    text = "A kill is a small skull on the hit that did it - no more big message in the middle of the screen." },
   { id = "themes", page = "themes", label = "Octo Dark", ver = "1.6.0",
     text = "Settings > Themes: one click changes the look of everything - ready-made themes, your own, and theme strings to share. Also /pftheme." },
   { id = "cleanscreen", page = "home", label = "Clean screen while idle", ver = "1.6.0",
@@ -72,6 +76,8 @@ local SEED = {
     text = "Nameplates > Look: width, height and how high plates sit, together at the top." },
   { id = "questdark", page = "stgeneral", label = "Dark quest and gossip window", ver = "1.4.44",
     text = "Settings > Scale, profiles and look: a dark page with light text in the quest and gossip windows, instead of the parchment." },
+  { id = "lootremind", page = "autoloot", card = "When to loot", label = "Remind me when loot is left", ver = "1.7.3",
+    text = "Auto Loot: once a session a small window tells you which of your rules leaves loot behind, with a button to switch it off." },
   { id = "grouptake", page = "autoloot", card = "In a group", label = "In a group, take", ver = "1.4.42",
     text = "Auto Loot > In a group, take: leave greys and whites on the corpse while you are in a party or raid." },
   { id = "textpage", page = "sttext", ver = "1.4.42",
