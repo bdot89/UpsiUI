@@ -163,6 +163,7 @@
   <Include file="..\modules\unitxp.lua"/>
   <Include file="..\modules\dll-check.lua"/>
   <Include file="..\modules\addonskin.lua"/>
+  <Include file="..\modules\themes.lua"/>
   <Include file="..\modules\movers-options.lua"/>
   <Include file="..\modules\perf-window.lua"/>
   <Include file="..\modules\questing-options.lua"/>
@@ -272,6 +273,7 @@
   <Include file="..\modules\energytick.lua"/>
   <Include file="..\modules\totems.lua"/>
   <Include file="..\modules\macrotweak.lua"/>
+  <Include file="..\modules\macroicons.lua"/>
   <Include file="..\modules\turtle-wow.lua"/>
   <Include file="..\modules\superwow.lua"/>
 </Ui>
