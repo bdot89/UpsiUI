@@ -178,7 +178,7 @@ X.NAV_W = NAV_W
     ["Settings"] = "Scale, profiles, fonts and the look of everything.",
     ["Demo Mode"] = "A pretend raid or target dummy on your screen with all your settings running.",
     ["Blizzard UI"] = "Use the game's own frames for any part, switched at once.",
-    ["Layouts & Art"] = "Finished screens, your saved ones, themes, window skins and every picture.",
+    ["Layouts & Art"] = "Finished layouts, your saved ones, themes, window skins and every picture.",
     ["Unit Frames"] = "Player, target, party and raid frames, and their cast bars.",
     ["Action Bars"] = "Bars, buttons, key text, cooldowns and procs.",
     ["Nameplates"] = "Plates over every unit: bars, auras, casts and colours.",
@@ -1535,7 +1535,7 @@ X.NAV_W = NAV_W
     X.Fit(lk, 16)
     lk.label:SetTextColor(K.title[1], K.title[2], K.title[3])
     lk:SetScript("OnClick", function() GameTooltip:Hide() O:OpenGroup("Layouts & Art") end)
-    QuickTip(lk, "Layouts & Art", "Finished screens for your class in one click, your own saved screens, themes, window skins and every picture.")
+    QuickTip(lk, "Layouts & Art", "Finished layouts for your class in one click, your own saved layouts, themes, window skins and every picture.")
     self.lookButton = lk
     local shine = CreateFrame("Frame", nil, ol)
     shine:SetAllPoints(ol)
@@ -3807,7 +3807,11 @@ X.NAV_W = NAV_W
     local src = pfUI.Profile(name)
     if not src then return end
     local keep = { layouts = C.layouts }
+    local frames = pfUI_config.unitframes
     _G.pfUI_config = CopyTable(src)
+    -- (23 Dec 2026) your own click casting stays; a character without any takes the profile's
+    local LY = pfUI.layouts
+    if LY and LY.HasClicks and LY.HasClicks(frames) then LY.KeepClicks(frames, pfUI_config.unitframes) end
     -- (a profile saved before 2 Dec 2026 has no layouts: this character's saved layout spots go,
     -- so a layout switch cannot put the old frames back; each layout starts from the profile)
     if type(pfUI_config.layouts) ~= "table" then
