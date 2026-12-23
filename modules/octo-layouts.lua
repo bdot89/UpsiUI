@@ -450,7 +450,16 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
     -- (the user wants no reload questions, 26 Oct 2026: parts read at login take
     -- the new settings now and draw them fully at the next reload by themselves)
     buffs = function() if pfUI.buff and pfUI.buff.UpdateConfig then pfUI.buff:UpdateConfig() end end,
-    buffbar = function() end, sct = function() end, global = function() end, tooltip = function() end,
+    buffbar = function() end, sct = function()
+      -- (23 Dec 2026) the areas go where this layout has them at once; switched off here and on there: the game's own
+      -- numbers follow
+      local CT = pfUI.sct and pfUI.sct.CT
+      local db, bl = pfUI_config.sct, pfUI_config.blizz
+      if not CT or not CT.panels or type(db) ~= "table" then return end
+      if type(bl) == "table" and CT.SetEnabled and (db.enabled and true or false) ~= (bl.combattext == "0") then CT:SetEnabled(db.enabled) end
+      if CT.Order then CT:Order() end
+      for key in pairs(CT.panels) do if db.areas and db.areas[key] then CT:PlaceArea(key) end end
+    end, global = function() end, tooltip = function() end,
     appearance = function()
       if pfUI.ufOcto and pfUI.ufOcto.ApplyAll then pcall(pfUI.ufOcto.ApplyAll) end
       if pfUI.bars and pfUI.bars.UpdateConfig then pcall(pfUI.bars.UpdateConfig, pfUI.bars) end
@@ -465,6 +474,8 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
     for k, v in pairs(cfg) do copy[k] = v end
     cfg = StripShared(copy)
     local changed, needs = {}, {}
+    -- (BigWigs' places belong to one layout: never left over in one without)
+    if type(cfg.bigwigs) == "table" and type(pfUI_config.bigwigs) == "table" then pfUI_config.bigwigs.place = Copy(cfg.bigwigs.place) end
     local live = {}
     for part in pairs(L.SHAREDKEYS) do live[part] = pfUI_config[part] end
     live = StripShared(live)
@@ -518,6 +529,7 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
   end
   function L.SaveCurrent()
     local s = Store()
+    if pfUI.bigwigs and pfUI.bigwigs.Keep then pcall(pfUI.bigwigs.Keep) end
     local keep = s.saved[s.current] or {}
     local snap = Snapshot()
     keep.pos, keep.meters = snap.pos, snap.meters
@@ -602,6 +614,7 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
       end
     end
     if target.gear and target.gear ~= "" and pfUI.gear and C.gear.sets[target.gear] then pfUI.gear.Equip(target.gear) end
+    if pfUI.bigwigs and pfUI.bigwigs.Place then pcall(pfUI.bigwigs.Place) end
     L.Paint()
     Say(name .. (why and (" (" .. why .. ")") or "") .. ".")
     -- (parts that only draw their new settings fully after a reload: noted,
@@ -746,13 +759,14 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
   end
 
   local function Rebuild() if O.Rebuild then O:Rebuild("layouts") end end
-  local function Ask(text, fn, box, start)
+  local function Ask(text, fn, box, start, yes)
     local open = _G["pfQuestionDialog"]
     if open and open:IsShown() then open:Hide() _G["pfQuestionDialog"] = nil end
-    CreateQuestionDialog(text, function()
+    local function Yes()
       local input = this:GetParent().input
       fn(input and input:GetText())
-    end, false, box)
+    end
+    CreateQuestionDialog(text, yes and { yes, Yes } or Yes, yes and { "Cancel" } or false, box)
     local d = _G["pfQuestionDialog"]
     if box and d and d.input then d.input:SetText(start or "") d.input:SetScript("OnEditFocusGained", function() this:HighlightText() end) d.input:SetFocus() d.input:HighlightText() end
   end
@@ -780,7 +794,51 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
       .. "Places and specs that used it keep the layout they are in.", function()
       L.Delete(name)
       Rebuild()
-    end)
+    end, nil, nil, "Delete")
+  end
+  -- (23 Dec 2026, user: "you should have to click and then confirm not a single click loads it")
+  function L.AskSwitch(name)
+    local now = Store().current
+    if name == now then return end
+    Ask("Switch to " .. name .. "?\n\n" .. now .. ", the screen you are in, is saved first.", function()
+      L.Go(name)
+      if L.PaintTiles then L.PaintTiles() end
+    end, nil, nil, "Switch")
+  end
+  -- a tile's right-click menu, at the mouse. Kept on the tile: made anew only when its words change
+  function L.TileMenu(t)
+    local nm, s = t.layout, Store()
+    local on = nm == s.current
+    local sig = nm .. (on and "\1" or "\2") .. L.Icon(nm)
+    if t.menusig ~= sig then
+      if t.menu then t.menu:Hide() end
+      local o = { { label = nm, group = true } }
+      if not on then table.insert(o, { key = "switch", label = "Switch to it...", icon = L.Icon(nm) }) end
+      table.insert(o, { key = "rename", label = "Rename..." })
+      table.insert(o, { key = "icon", label = "Picture..." })
+      table.insert(o, { key = "color", label = "Next colour" })
+      if on then table.insert(o, { label = "|cff888888Delete: switch to another first|r" })
+      else table.insert(o, { key = "delete", label = "|cffff5555Delete...|r" }) end
+      t.menu = W.Menu(t, o, 210, function(k)
+        if k == "switch" then L.AskSwitch(nm)
+        elseif k == "rename" then L.AskRename(nm)
+        elseif k == "icon" then L.PickIcon(nm, t)
+        elseif k == "color" then L.NextColor(nm)
+        elseif k == "delete" then L.AskDelete(nm) end
+      end)
+      t.menusig = sig
+    end
+    GameTooltip:Hide()
+    local m = t.menu
+    m:SetFrameStrata("FULLSCREEN_DIALOG")
+    m.away = 0
+    m:Show()
+    local x, y = GetCursorPosition()
+    local e = m:GetEffectiveScale()
+    if x and y and e and e > 0 then
+      m:ClearAllPoints()
+      m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / e, y / e)
+    end
   end
   function L.PickIcon(name, owner)
     local GO = pfUI.gearOcto
@@ -873,33 +931,14 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
       t:SetScript("OnClick", function()
         local nm = this.layout
         if not nm then L.AskNew() return end
-        if arg1 == "RightButton" then
-          local m = W.Menu(this, {
-            { label = nm, group = true },
-            { key = "switch", label = "Switch to it", icon = L.Icon(nm) },
-            { key = "rename", label = "Rename..." },
-            { key = "icon", label = "Picture..." },
-            { key = "color", label = "Next colour" },
-            { key = "delete", label = "|cffff5555Delete...|r" } }, 150, function(k)
-              if k == "switch" then L.Go(nm) if L.PaintTiles then L.PaintTiles() end
-              elseif k == "rename" then L.AskRename(nm)
-              elseif k == "icon" then L.PickIcon(nm, this)
-              elseif k == "color" then L.NextColor(nm)
-              elseif k == "delete" then L.AskDelete(nm) end
-            end)
-          m:SetFrameStrata("FULLSCREEN_DIALOG")
-          m:Show()
-          return
-        end
-        L.Go(nm)
-        L.PaintTiles()
+        if arg1 == "RightButton" then L.TileMenu(this) else L.AskSwitch(nm) end
       end)
       t:SetScript("OnEnter", function()
         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
         if this.layout then
           GameTooltip:AddLine(this.layout)
-          GameTooltip:AddLine("Click: switch to it. The screen you are in is saved first.", 1, 1, 1)
-          GameTooltip:AddLine("Right-click: rename, picture, colour, delete", 1, 1, 1)
+          GameTooltip:AddLine(this.layout == Store().current and "You are in it now." or "Click: switch to it. It asks first.", 1, 1, 1)
+          GameTooltip:AddLine("Right-click: all its options, delete too", 1, 1, 1)
         else
           GameTooltip:AddLine("New layout")
           GameTooltip:AddLine("Starts as a copy of the layout you are in: frames, spells, meters.", 1, 1, 1, 1)
@@ -988,7 +1027,7 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
         .. "button on your screen (click = next, right-click = pick), /layout, or a tile here. Whatever you arrange "
         .. "while in a layout is kept for it. A talent spec can pick a layout too (Gear > Talent specs): changing spec "
         .. "at the Brainwashing Device switches to it, with that spec's own spells in it." })
-    W.Card(p, "Saved screens", { tip = "Click one to switch: the screen you are in is saved by itself. Right-click to rename it, change its picture or colour, or delete it." })
+    W.Card(p, "Saved screens", { tip = "Click one to switch: it asks first, and the screen you are in is saved. Right-click to rename it, change its picture or colour, or delete it." })
     Tiles(p)
     W.Buttons(p, {
       { "Move frames", function() if pfUI.unlock then pfUI.unlock:Show() end end, 120,
