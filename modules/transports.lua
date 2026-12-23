@@ -133,13 +133,29 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     for _, s in ipairs(r.stops) do
       if t >= s.t1 and t < s.t2 then return s.map, s.x, s.y, false, s end
     end
-    for _, l in ipairs(r.legs) do
-      if t >= l[6] and t < l[7] then
+    -- (22 Dec 2026: the leg it was on last time or the one after it; else all of them, some hundreds)
+    local legs = r.legs
+    local at = r.legAt or 1
+    local l = legs[at]
+    if not (l and t >= l[6] and t < l[7]) then
+      at = at + 1
+      l = legs[at]
+      if not (l and t >= l[6] and t < l[7]) then
+        l = nil
+        for i = 1, table.getn(legs) do
+          local e = legs[i]
+          if t >= e[6] and t < e[7] then l, at = e, i break end
+        end
+      end
+    end
+    if l then
+      r.legAt = at
+      do
         local f = (t - l[6]) / math.max(l[7] - l[6], .001)
         return l[1], l[2] + (l[4] - l[2]) * f, l[3] + (l[5] - l[3]) * f, true, nil, l[5] - l[3]
       end
     end
-    local l = r.legs[1]
+    l = legs[1]
     return l[1], l[2], l[3], false
   end
   -- the next stop after loop time t: stop, seconds until it
@@ -155,10 +171,21 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     return best, wait
   end
   -- the loop time on route r nearest to a seen point (within 40 yd), or nil
+  local NOLEGS = {}
   function TR.Match(map, x, y)
     local bestR, bestT, bestD, bestLen
     for _, r in pairs(TR.routes) do
-      for _, l in ipairs(r.legs) do
+      -- (22 Dec 2026: a box round each route, so one you are nowhere near costs four comparisons, not hundreds of legs)
+      local b = r.box
+      if not b then
+        b = { 1e9, 1e9, -1e9, -1e9 }
+        for _, l in ipairs(r.legs) do
+          b[1], b[2] = math.min(b[1], l[2], l[4]), math.min(b[2], l[3], l[5])
+          b[3], b[4] = math.max(b[3], l[2], l[4]), math.max(b[4], l[3], l[5])
+        end
+        r.box = b
+      end
+      for _, l in ipairs(x > b[1] - 40 and x < b[3] + 40 and y > b[2] - 40 and y < b[4] + 40 and r.legs or NOLEGS) do
         if l[1] == map or map == nil then
           local vx, vy = l[4] - l[2], l[5] - l[3]
           local f = ((x - l[2]) * vx + (y - l[3]) * vy) / (vx * vx + vy * vy + .001)
@@ -882,57 +909,96 @@ pfUI:RegisterModule("transports", "vanilla", function ()
 
   TR.BuildAll()
   local f = CreateFrame("Frame", "pfTransports", UIParent)
-  local lookAt, drawAt, rideAt = 0, 0, 0
   f:RegisterEvent("CHAT_MSG_ADDON")
   f:RegisterEvent("PLAYER_ENTERING_WORLD")
+  f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
   f:SetScript("OnEvent", function()
     if event == "CHAT_MSG_ADDON" then
-      if arg1 == TR.PREFIX then TR.Receive(arg2, arg4) end
+      if arg1 == TR.PREFIX then TR.Receive(arg2, arg4) TR.Wake() end
     elseif not TR.asked then
       TR.asked = true
       table.insert(out, "Q")
+      TR.Wake()
+    else
+      TR.Wake()
     end
   end)
-  f:SetScript("OnUpdate", function()
-    local clock = GetTime()
-    -- (17 Nov 2026, /pfperf: 1.9 ms a second) 10 looks a second while the world map is shut, 30 while it is open
-    -- (its pins are drawn 5 times a second anyway)
-    if (this.nextAt or 0) > clock then return end
-    this.nextAt = clock + ((WorldMapFrame and WorldMapFrame:IsShown()) and (1 / 30) or .1)
+  -- something changed (a new zone, a message): the next look within two seconds
+  function TR.Wake()
+    local j = f.octoJob
+    if j and j.secs > 1 then j.secs = 1 pfUI.api.libclient.Soon(f) end
+  end
+  -- (22 Dec 2026, user: "the transports shouldnt take fuck all") With the map shut this is all that is left: how far is the
+  -- nearest dock? Far away it sleeps up to twenty seconds, as long as nothing could bring you there sooner. Only
+  -- by a dock, on board or in the tram is there anything to watch.
+  TR.NEAR, TR.FASTEST = 250, 60 -- yards from a dock; yards a second, more than a taxi flies
+  local docks
+  function TR.DockDist(x, y)
+    if not docks then
+      docks = {}
+      for _, r in pairs(TR.routes) do
+        for _, s in ipairs(r.stops) do table.insert(docks, s) end
+      end
+    end
+    local best
+    for i = 1, table.getn(docks) do
+      local s = docks[i]
+      -- (this client may give y, x: whichever order is nearer)
+      local a, c, e, g = s.x - x, s.y - y, s.x - y, s.y - x
+      local d, d2 = a * a + c * c, e * e + g * g
+      if d2 < d then d = d2 end
+      if not best or d < best then best = d end
+    end
+    return best and math.sqrt(best)
+  end
+  -- one look; returns the seconds until the next
+  function TR.Tick(clock)
     TR.ShareTick(clock)
+    local soon = (out[1] or TR.replyAt) and 1 or 20
     if not TR.On() then
-      if layer and layer:IsShown() then layer:Hide() end
       if TR.tramText then TR.tramText:Hide() end
-      return
+      return soon
     end
-    if clock >= lookAt then
-      lookAt = clock + .5
-      -- (21 Dec 2026, "super optimize": this measured you against every route twice a second, everywhere) far from
-      -- every route and with no transport in sight: a look every 2 seconds is enough to notice either
-      -- (22 Dec 2026) and none in a fight: nobody boards a boat then
-      if clock >= rideAt and not TR.InTram() and not UnitAffectingCombat("player") then
-        local seen = TR.Look(time(), clock)
-        TR.Ride(time(), clock)
-        rideAt = clock + ((seen or TR.ride.id) and 0 or 2)
-      end
+    local z = GetRealZoneText and GetRealZoneText() or ""
+    if TR.InTram() or TR.tramIn or z == TR.TRAM.Stormwind.zone or z == TR.TRAM.Ironforge.zone then
       TR.TramTick(time(), clock)
+      if TR.InTram() then return .5 end
+      soon = 1
     end
-    if not (WorldMapFrame and WorldMapFrame:IsShown()) then
-      for _, m in pairs(TR.menus) do if m:IsShown() then m:Hide() end end
+    -- (none in a fight: nobody boards a boat then)
+    if UnitAffectingCombat("player") then return math.min(soon, 5) end
+    if TR.ride.id then
+      TR.Look(time(), clock)
+      TR.Ride(time(), clock)
+      return .5
     end
-    if WorldMapButton and WorldMapFrame and WorldMapFrame:IsShown() then
-      if not layer then
-        layer = CreateFrame("Frame", "pfTransportPins", WorldMapButton)
-        layer:SetAllPoints(WorldMapButton)
-        layer:SetFrameLevel(WorldMapButton:GetFrameLevel() + 12)
-      end
-      if not layer:IsShown() then layer:Show() end
-      if clock >= drawAt or TR.dirty then
-        drawAt, TR.dirty = clock + .2, nil
-        TR.Draw()
-      end
+    local x, y = Pos()
+    local far = x and TR.DockDist(x, y)
+    if not far then return soon end
+    if far > TR.NEAR then return math.min(soon, math.max(2, (far - TR.NEAR) / TR.FASTEST)) end
+    local seen = TR.Look(time(), clock)
+    TR.Ride(time(), clock)
+    return (seen or TR.ride.id) and .5 or math.min(soon, 2)
+  end
+  local function Run()
+    local secs = TR.Tick(GetTime())
+    if secs ~= f.octoJob.secs then
+      f.octoJob.secs = secs
+      pfUI.api.libclient.Soon(f, secs)
     end
-  end)
+  end
+  pfUI.api.libclient.Every(f, 1, Run)
+  -- the pins: only there while the world map is open
+  if WorldMapButton then
+    layer = CreateFrame("Frame", "pfTransportPins", WorldMapButton)
+    layer:SetAllPoints(WorldMapButton)
+    layer:SetFrameLevel(WorldMapButton:GetFrameLevel() + 12)
+    layer:SetScript("OnHide", function() for _, m in pairs(TR.menus) do if m:IsShown() then m:Hide() end end end)
+    pfUI.api.libclient.Every(layer, .2, function()
+      TR.dirty = nil
+      TR.Draw()
+    end)
+  end
 
   _G.SLASH_PFTRANSPORTS1 = "/transports"
   _G.SlashCmdList["PFTRANSPORTS"] = function(msg)

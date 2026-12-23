@@ -928,7 +928,7 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
     for _, b in ipairs(bar.buttons) do if b:IsShown() then n = n + 1 end end
     local s = "bar " .. (bar:IsShown() and "on" or "off") .. ", " .. ((bar.IsVisible and bar:IsVisible()) and "drawn" or "NOT drawn") .. ", " .. n .. " icons"
     local l, t = bar:GetLeft(), bar:GetTop()
-    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    local sw, sh = pfUI.api.ScreenSize()
     if l and t and sw and sh then
       local sc = (bar:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
       s = s .. ", its top left corner is " .. math.floor(l * sc + .5) .. " from the left and " .. math.floor(sh - t * sc + .5)
@@ -991,7 +991,7 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
     this.soon = true
   end)
   -- a scan a second (timers count down), at once after an event
-  ev:SetScript("OnUpdate", function()
+  pfUI.api.libclient.Every(ev, .2, function()
     this.t = (this.t or 0) + arg1
     local open = (pfUI.unlock and pfUI.unlock:IsShown()) or (pfUI.demo and pfUI.demo.ShowSamples and pfUI.demo.ShowSamples())
     if open ~= this.open then this.open = open this.soon = true end

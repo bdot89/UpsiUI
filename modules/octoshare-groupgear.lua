@@ -93,8 +93,8 @@ pfUI:RegisterModule("octoshare-groupgear", "vanilla", function ()
     local parts, got = {}, 0
     for _, slot in ipairs(G.SLOTS) do
       local link = GetInventoryItemLink(unit, slot)
-      local id, ench
-      if link then _, _, id, ench = string.find(link, "item:(%d+):(%d+)") end
+      local at, to, id, ench
+      if link then at, to, id, ench = string.find(link, "item:(%d+):(%d+)") end
       if id then got = got + 1 end
       table.insert(parts, G.Enc(id, 3) .. G.Enc(ench, 2))
     end
@@ -263,7 +263,7 @@ pfUI:RegisterModule("octoshare-groupgear", "vanilla", function ()
     elseif event == "CHAT_MSG_SYSTEM" then G.System(arg1)
     elseif event == "CHAT_MSG_ADDON" then G.Heard(arg1, arg2, arg4) end
   end)
-  f:SetScript("OnUpdate", function()
+  pfUI.api.libclient.Every(f, .2, function()
     if not G.On() or G.stopped or not OS.Enabled() then return end
     local now = GetTime and GetTime() or 0
     if (this.at or 0) > now then return end

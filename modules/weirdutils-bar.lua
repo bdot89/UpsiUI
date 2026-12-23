@@ -179,7 +179,8 @@ pfUI:RegisterModule("weirdutils-bar", "vanilla", function ()
   -- spot, a layout from a bigger screen) is shown yet unseen: put it back where it can be seen
   function MB.OnScreen()
     local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-    local sw, sh = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+    local sw, sh = pfUI.api.ScreenSize()
+    if sw <= 0 then return true end
     local fs, us = f:GetEffectiveScale() or 1, UIParent:GetEffectiveScale() or 1
     if l and us > 0 then l, r, t, b = l * fs / us, r * fs / us, t * fs / us, b * fs / us end
     if not l or r < 20 or l > sw - 20 or t < 20 or b > sh - 20 then MB.Reset() return false end
@@ -279,7 +280,7 @@ pfUI:RegisterModule("weirdutils-bar", "vanilla", function ()
   ev:RegisterEvent("PARTY_LEADER_CHANGED")
   ev:SetScript("OnEvent", function() MB.Apply() end)
   -- Move Frames opening / closing: a bar set to show only in a group still shows while frames are being moved
-  ev:SetScript("OnUpdate", function()
+  pfUI.api.libclient.Every(ev, .2, function()
     local m = (pfUI.unlock and pfUI.unlock:IsShown()) and true or false
     if m ~= ev.moving then ev.moving = m if S.show ~= "always" then MB.Apply() end end
   end)

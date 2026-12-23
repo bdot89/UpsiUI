@@ -1424,6 +1424,9 @@ W.GUIDE = {
   ufframes = { "Your unit frames: player, target, party, raid and more.", "See health, power and buffs the way you like.", "Pick a frame at the top, then change it beside the preview." },
   ufclick = { "Spells cast by clicking a unit frame.", "Heal or dispel with one click, no targeting.", "Pick the frames, then a spell for each click." },
   ufcastbar = { "The cast bars of you, your target and your focus.", "See what is being cast and when to interrupt.", "Pick a cast bar, then its size and text." },
+  ufpower = { "Your mana, rage or energy as a bar of its own.", "Keep it in the middle of your screen, near your spells.", "Turn it on, then move it in Move Frames." },
+  sharedscreens = { "Screens other players made, as pictures.", "New ones show up right away, no update needed.", "Click one to use it. Your own screen is saved first." },
+  readylayouts = { "Finished layouts for your class, one per spec.", "A clean screen in one click; your own layout is kept.", "Pick a picture, then Use this layout. Your screen is saved first." },
   ufrange = { "A distance box near your target.", "Know when you are in range to cast or hit.", "Turn it on, then pick what it shows." },
   npgeneral = { "How nameplates look: size, names and health.", "Read every enemy at a glance in a fight.", "Set Width, Height and Raise plates by first; the rest is under More." },
   npthreat = { "Nameplate colours from threat.", "See at once who a mob is attacking.", "Pick your role; the colours follow." },
@@ -1851,6 +1854,7 @@ local SIMPLE_LIST = {
   ufframes = { "Pick a look", "Portrait", "Health bar colour", "Painted art", "Icons", "Frame", "Health bar", "Texts", "Power bar", "Buffs", "Debuffs",
     "Raid layout", "All frames: text", "All frames: basics", "Try it on the preview" },
   ufcastbar = { "Bar", "Text", "Icon and lag" },
+  ufpower = { "Look", "Text", "When it shows" },
   ufrange = { "Try it", "What shows" },
   gearsets = { "This set", "Buttons", "Trinket bar" },
   gearslots = { "Slot buttons" },
@@ -1911,7 +1915,6 @@ W.SIMPLE_EXTRA_PAGES = {
   qsthelpers = true,                                                  -- pfQuest
   -- (stdlls stays in Simple since 21 Dec 2026: Tripd could not find his DLLs at all, the tab was hidden)
   stdperf = true, weirdutils = true, stnampower = true, stunitxp = true,  -- Settings (system pages)
-  artoverview = true,                                                 -- Art
   gcdbar = true,                                                      -- Swing Timer
   mtdata = true,                                                      -- Meters
 }
@@ -2616,7 +2619,7 @@ do
     Fill(m.sub, row.d.sub(), 250)
     m.sub:ClearAllPoints()
     -- (no room at the right edge of the screen: on the other side, never over the menu)
-    if (m:GetRight() or 0) + (m.sub:GetWidth() or 0) + 4 > (UIParent:GetRight() or UIParent:GetWidth() or 0)
+    if (m:GetRight() or 0) + (m.sub:GetWidth() or 0) + 4 > (UIParent:GetRight() or (pfUI.api.ScreenSize()))
       and (m:GetLeft() or 0) > (m.sub:GetWidth() or 0) then
       m.sub:SetPoint("TOPRIGHT", row, "TOPLEFT", -2, 4)
     else
