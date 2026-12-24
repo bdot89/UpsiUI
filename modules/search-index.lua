@@ -74,6 +74,7 @@ Write the chat log
 Performance	Smoother fights and more frames: the game's memory clean-up kept out of fights, costly screen effects lowered in raids, and a way to measure what takes the time.
 Raid stress test (60 s)	A pretend 40-man raid fight for a minute: the Demo's raid (40 players, a boss, casts, heals, damage), 40 mobs on OctoDoTs with 14 debuffs each (800 aura changes a second, adds dying and coming back), a raid's combat log (400 lines a second) to every add-on that listens (needs ClassicAPI; add-ons that save fights record it too), plus 40 characters, 50 adds and AoE on screen (target a mob first to make it the boss). Then says your FPS, worst frames, memory and OctoDoTs' share in chat. Click again to stop. Also /pfstress [seconds] [lite] (lite = no characters on screen).
 Open the live window	A window of its own (/pfperf): FPS, memory, every script's time and memory like pfDebug, and each add-on's CPU and memory - safe to scan.
+Memory map	Every add-on as a block, as big as the memory it uses: see at a glance what fills it up. Needs ClassicAPI. Also /pfperf map.
 Performance HUD	A small click-through text in a corner: FPS, latency, memory and the 5 busiest scripts right now, updated once a second. Move it in layout mode. Also /pfperf hud.
 Your PC	Read by the Octo Installer each time it opens (the game itself can't see your graphics card or Windows).
 What slows your game	Checked each time this page opens: the game's settings, the DLLs, memory, and your PC (when the Installer has read it).
@@ -3697,6 +3698,15 @@ Molten Core runes	Rune douses in raid chat. Takes a reload to switch on or off.
 Say it	Who posts a douse in raid chat.
 Ask for douses	After each boss with a rune, asks the raid (twice) to douse it, unless it is done.
 #C	
+World bosses	Notes when a world boss dies near you or is your target alive, and tells your guild - nobody else. Everyone in the guild with this on sees the same list. /bosses
+#C	World bosses
+World boss timers	Shared with your guild only.
+Show the list	A small window, there only when a boss is on it. Move it in layout mode.
+Tell me in chat	A line when a boss dies or is seen.
+Respawn times of	How long this boss stays dead. The game does not say, so your guild fills it in once.
+Back at the earliest	Hours after the kill. Goes to your guild too.
+Back at the latest	Hours after the kill. Goes to your guild too.
+#C	
 World markers	Needs DucielPerf or WeirdUtils (world markers on).
 #C	World markers
 World markers	Place and clear them, and the marker bar: the WeirdUtils page.
@@ -5217,6 +5227,7 @@ Disable Module bags-octo
 Disable Module bags-options
 Disable Module bigwigs
 Disable Module bigwigs-options
+Disable Module bosstimers
 Disable Module bubbles
 Disable Module buff
 Disable Module buffs-options
