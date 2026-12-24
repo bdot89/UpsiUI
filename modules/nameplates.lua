@@ -56,6 +56,10 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
   -- cache default border color
   local er, eg, eb, ea = GetStringColor(pfUI_config.appearance.border.color)
 
+  local function OffTank(name)
+    if not name then return end
+    return offtanks[strlower(name)] or (pfUI.uf and pfUI.uf.raid and pfUI.uf.raid.tankrole[name])
+  end
   local function GetCombatStateColor(guid)
     local target = guid.."target"
     local color = false
@@ -65,9 +69,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
         color = combatstate.CASTING
       elseif C.nameplates.ccombatthreat == "1" and UnitIsUnit(target, "player") then
         color = combatstate.THREAT
-      elseif C.nameplates.ccombatofftank == "1" and UnitName(target) and offtanks[strlower(UnitName(target))] then
-        color = combatstate.OFFTANK
-      elseif C.nameplates.ccombatofftank == "1" and pfUI.uf and pfUI.uf.raid and pfUI.uf.raid.tankrole[UnitName(target)] then
+      elseif C.nameplates.ccombatofftank == "1" and OffTank(UnitName(target)) then
         color = combatstate.OFFTANK
       elseif C.nameplates.ccombatnothreat == "1" and UnitExists(target) then
         color = combatstate.NOTHREAT
@@ -598,6 +600,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     nameplate.level:SetFont(font, font_size, font_style)
     nameplate.raidicon:SetWidth(pfUI.api.Px(C.nameplates.raidiconsize))
     nameplate.raidicon:SetHeight(pfUI.api.Px(C.nameplates.raidiconsize))
+    nameplate.octoLaid = nil -- (its parts go to their places again)
 
     for i=1,16 do
       UpdateDebuffConfig(nameplate, i)
@@ -627,48 +630,73 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     nameplates:OnDataChanged(nameplate)
   end
 
+  -- octo (24 Dec 2026, a real fight with 100 adds: 11 fps with pfUI, about 25 without): a call that changes nothing still
+  -- makes the client lay the plate out or write its text again, and no script timer sees that. So: only what is new.
+  local function Put(fs, text)
+    if text == "" then text = nil end
+    if fs:GetText() ~= text then fs:SetText(text or "") end
+  end
+  local function MinMax(bar, low, high)
+    local a, b = bar:GetMinMaxValues()
+    if a ~= low or b ~= high then bar:SetMinMaxValues(low, high) end
+  end
+  local function Alpha(f, a)
+    local d = f:GetAlpha() - a
+    if d > .003 or d < -.003 then f:SetAlpha(a) end
+  end
+  local function Mouse(f, on)
+    if (f:IsMouseEnabled() and true or false) ~= on then f:EnableMouse(on) end
+  end
+
   -- the health text (used by the full redraw and by the quick one below)
   nameplates.HealthText = function(plate, name, level, hp, hpmax)
     if C.nameplates.showhp == "1" then
       local rhp, rhpmax, estimated
-      if hpmax > 100 or (round(hpmax/100*hp) ~= hp) then
+      local real = hpmax > 100 or (round(hpmax/100*hp) ~= hp)
+      if real then
         rhp, rhpmax = hp, hpmax
       elseif pfUI.libhealth and pfUI.libhealth.enabled then
         rhp, rhpmax, estimated = pfUI.libhealth:GetUnitHealthByName(name,level,tonumber(hp),tonumber(hpmax))
       end
 
       local setting = C.nameplates.hptextformat
-      local hasdata = ( estimated or hpmax > 100 or (round(hpmax/100*hp) ~= hp) )
+      local hasdata = estimated or real
 
       if setting == "curperc" and hasdata then
-        plate.health.text:SetText(string.format("%s | %s%%", Abbreviate(rhp), ceil(hp*100/hpmax)))
+        Put(plate.health.text, string.format("%s | %s%%", Abbreviate(rhp), ceil(hp*100/hpmax)))
       elseif setting == "cur" and hasdata then
-        plate.health.text:SetText(string.format("%s", Abbreviate(rhp)))
+        Put(plate.health.text, string.format("%s", Abbreviate(rhp)))
       elseif setting == "curmax" and hasdata then
-        plate.health.text:SetText(string.format("%s - %s", Abbreviate(rhp), Abbreviate(rhpmax)))
+        Put(plate.health.text, string.format("%s - %s", Abbreviate(rhp), Abbreviate(rhpmax)))
       elseif setting == "curmaxs" and hasdata then
-        plate.health.text:SetText(string.format("%s / %s", Abbreviate(rhp), Abbreviate(rhpmax)))
+        Put(plate.health.text, string.format("%s / %s", Abbreviate(rhp), Abbreviate(rhpmax)))
       elseif setting == "curmaxperc" and hasdata then
-        plate.health.text:SetText(string.format("%s - %s | %s%%", Abbreviate(rhp), Abbreviate(rhpmax), ceil(hp*100/hpmax)))
+        Put(plate.health.text, string.format("%s - %s | %s%%", Abbreviate(rhp), Abbreviate(rhpmax), ceil(hp*100/hpmax)))
       elseif setting == "curmaxpercs" and hasdata then
-        plate.health.text:SetText(string.format("%s / %s | %s%%", Abbreviate(rhp), Abbreviate(rhpmax), ceil(hp*100/hpmax)))
+        Put(plate.health.text, string.format("%s / %s | %s%%", Abbreviate(rhp), Abbreviate(rhpmax), ceil(hp*100/hpmax)))
       elseif setting == "deficit" then
-        plate.health.text:SetText(string.format("-%s" .. (hasdata and "" or "%%"), Abbreviate(rhpmax - rhp)))
+        Put(plate.health.text, string.format("-%s" .. (hasdata and "" or "%%"), Abbreviate(rhpmax - rhp)))
       else -- "percent" as fallback
-        plate.health.text:SetText(string.format("%s%%", ceil(hp*100/hpmax)))
+        Put(plate.health.text, string.format("%s%%", ceil(hp*100/hpmax)))
       end
     else
-      plate.health.text:SetText()
+      Put(plate.health.text, nil)
     end
   end
 
   -- octo (24 Dec 2026): in a crowd (plates.lua sets nameplates.crowd: over 30 plates up) a hit on a plate moves its bar
   -- and its text and nothing else; the whole plate follows with its half second redraw. An AoE tick on 100 adds was
   -- 33 whole redraws in one frame. Not for your target or mouseover, nor when the hit changes what the plate shows.
+  nameplates.frame = 0
   nameplates.QuickHealth = function(plate)
     if not nameplates.crowd or plate.istarget or plate.cache.mouseover or plate.eventcache then return end
     -- (a full refresh that is due comes with the plate's own turn, a fraction of a second later)
     if not plate.tick then return end
+    -- (later that day, the real fight: some 65 hits a frame) the first hit of a frame is drawn at once, more hits on the
+    -- same plate in the same frame once together before the frame is shown (NP.OnUpdate in plates.lua)
+    -- (nameplates.frame counts the frames: GetTime moves on within one)
+    if plate.hitAt == nameplates.frame then plate.hitDue = true return true end
+    plate.hitAt, plate.hitDue = nameplates.frame, nil
     if not plate:IsVisible() or not plate.health:IsShown() then return end
     local original = plate.original
     local name = original.name:GetText()
@@ -676,7 +704,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     local hp = original.healthbar:GetValue()
     local hpmin, hpmax = original.healthbar:GetMinMaxValues()
     if hp >= hpmax or (nameplates.QuickOk and not nameplates.QuickOk(plate, hp, hpmax)) then return end
-    plate.health:SetMinMaxValues(hpmin, hpmax)
+    MinMax(plate.health, hpmin, hpmax)
     plate.health:SetValue(hp)
     if C.nameplates.showhp == "1" then
       local lvl = original.level
@@ -692,6 +720,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
   end
 
   nameplates.OnDataChanged = function(self, plate)
+    plate.hitDue = nil
     local visible = plate:IsVisible()
     local hp = plate.original.healthbar:GetValue()
     local hpmin, hpmax = plate.original.healthbar:GetMinMaxValues()
@@ -805,6 +834,8 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
 
     -- hide frames according to the configuration
     local TotemIcon = TotemPlate(name)
+    -- octo (24 Dec 2026): parents and places only when they change (bar shown or not, text size, guild line)
+    local withguild = guild and C.nameplates.showguildname == "1"
 
     if TotemIcon then
       -- create totem icon
@@ -817,38 +848,41 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
       plate.guild:Hide()
       plate.totem:Show()
     elseif HidePlate(unittype, name, (hpmax-hp == hpmin), target) then
-      plate.level:SetPoint("RIGHT", plate.name, "LEFT", -3, 0)
-      plate.name:SetParent(plate)
-      plate.raidicon:SetParent(plate) -- octo: it went away with the hidden bar
-      plate.guild:SetPoint("BOTTOM", plate.name, "BOTTOM", -2, -(font_size + 2))
+      local laid = withguild and "guild" or "name"
+      if plate.octoLaid ~= laid then
+        plate.octoLaid = laid
+        plate.level:SetPoint("RIGHT", plate.name, "LEFT", -3, 0)
+        plate.name:SetParent(plate)
+        plate.raidicon:SetParent(plate) -- octo: it went away with the hidden bar
+        plate.guild:SetPoint("BOTTOM", plate.name, "BOTTOM", -2, -(font_size + 2))
+        plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, withguild and -(font_size / 2) - 2 or 0)
+      end
 
       plate.level:Show()
       plate.name:Show()
       plate.health:Hide()
-      if guild and C.nameplates.showguildname == "1" then
-        plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, -(font_size / 2) - 2)
-      else
-        plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, 0)
-      end
       plate.totem:Hide()
     else
-      plate.level:SetPoint("RIGHT", plate.health, "LEFT", -5, 0)
-      plate.name:SetParent(plate.health)
-      plate.raidicon:SetParent(plate.health)
-      plate.guild:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, -(font_size + 4))
+      if plate.octoLaid ~= "bar" then
+        plate.octoLaid = "bar"
+        plate.level:SetPoint("RIGHT", plate.health, "LEFT", -5, 0)
+        plate.name:SetParent(plate.health)
+        plate.raidicon:SetParent(plate.health)
+        plate.guild:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, -(font_size + 4))
+        plate.glow:SetPoint("CENTER", plate.health, "CENTER", 0, 0)
+      end
 
       plate.level:Show()
       plate.name:Show()
       plate.health:Show()
-      plate.glow:SetPoint("CENTER", plate.health, "CENTER", 0, 0)
       plate.totem:Hide()
     end
 
-    plate.name:SetText(GetNameString(name))
-    plate.level:SetText(string.format("%s%s", level, (elitestrings[elite] or "")))
+    Put(plate.name, GetNameString(name))
+    Put(plate.level, level .. (elitestrings[elite] or ""))
 
     if guild and C.nameplates.showguildname == "1" then
-      plate.guild:SetText(guild)
+      Put(plate.guild, guild)
       if guild == GetGuildInfo("player") then
         plate.guild:SetTextColor(0, 0.9, 0, 1)
       else
@@ -859,7 +893,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
       plate.guild:Hide()
     end
 
-    plate.health:SetMinMaxValues(hpmin, hpmax)
+    MinMax(plate.health, hpmin, hpmax)
     plate.health:SetValue(hp)
 
     nameplates.HealthText(plate, name, level, hp, hpmax)
@@ -902,7 +936,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     end
 
     -- update combopoints
-    for i=1, 5 do plate.combopoints[i]:Hide() end
+    if plate.combopoints[1]:IsShown() then for i=1, 5 do plate.combopoints[i]:Hide() end end
     if target and C.nameplates.cpdisplay == "1" then
       for i=1, GetComboPoints("target") do plate.combopoints[i]:Show() end
     end
@@ -959,11 +993,12 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     end
 
     -- hide remaining debuffs
-    for i = index, 16 do
+    for i = index, plate.debuffsUp or 16 do
       if plate.debuffs[i] then
         plate.debuffs[i]:Hide()
       end
     end
+    plate.debuffsUp = index - 1
   end
 
   nameplates.OnShow = function(frame)
@@ -1016,10 +1051,10 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
 
     -- set non-target plate alpha
     if target or not UnitExists("target") then
-      nameplate:SetAlpha(1)
+      Alpha(nameplate, 1)
     else
-      frame:SetAlpha(.95)
-      nameplate:SetAlpha(tonumber(C.nameplates.notargalpha))
+      Alpha(frame, .95)
+      Alpha(nameplate, tonumber(C.nameplates.notargalpha))
     end
 
     -- queue update on visual target update
@@ -1125,12 +1160,12 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     if C.nameplates["showcastbar"] == "1" and ( C.nameplates["targetcastbar"] == "0" or target ) then
       local channel, cast, nameSubtext, text, texture, startTime, endTime, isTradeSkill
 
-      -- detect cast or channel bars
-      cast, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitCastingInfo(target and "target" or name)
-      if not cast then channel, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitChannelInfo(target and "target" or name) end
-
-      -- read enemy casts from SuperWoW if enabled
-      if superwow_active then
+      -- detect cast or channel bars (octo: by name only without SuperWoW, whose answer replaced this one anyway)
+      if not superwow_active then
+        cast, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitCastingInfo(target and "target" or name)
+        if not cast then channel, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitChannelInfo(target and "target" or name) end
+      else
+        -- read enemy casts from SuperWoW if enabled
         cast, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitCastingInfo(nameplate.parent:GetName(1))
         if not cast then channel, nameSubtext, text, texture, startTime, endTime, isTradeSkill = UnitChannelInfo(nameplate.parent:GetName(1)) end
       end
@@ -1241,7 +1276,7 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
 
       -- make sure to keep mouse events disabled on parent nameplate
       if (C.nameplates["overlap"] == "1" or C.nameplates["vertical_offset"] ~= "0") then
-        nameplate.parent:EnableMouse(false)
+        Mouse(nameplate.parent, false)
       end
     end
 
@@ -1256,10 +1291,10 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
 
       -- disable all click events
       if not clickable or clean then
-        this:EnableMouse(false)
-        this.nameplate:EnableMouse(false)
+        Mouse(this, false)
+        Mouse(this.nameplate, false)
       else
-        plate:EnableMouse(clickable)
+        Mouse(plate, true)
       end
 
       if C.nameplates["overlap"] == "1" or clean then
