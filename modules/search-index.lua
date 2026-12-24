@@ -73,7 +73,7 @@ Write the chat log
 #C	
 Performance	Smoother fights and more frames: the game's memory clean-up kept out of fights, costly screen effects lowered in raids, and a way to measure what takes the time.
 Raid stress test (60 s)	A pretend 40-man raid fight for a minute: the Demo's raid (40 players, a boss, casts, heals, damage), 40 mobs on OctoDoTs with 14 debuffs each (800 aura changes a second, adds dying and coming back), a raid's combat log (400 lines a second) to every add-on that listens (needs ClassicAPI; add-ons that save fights record it too), plus 40 characters, 50 adds and AoE on screen (target a mob first to make it the boss). Then says your FPS, worst frames, memory and OctoDoTs' share in chat. Click again to stop. Also /pfstress [seconds] [lite] (lite = no characters on screen).
-Check my add-ons	Play for a minute, then see in plain words what each add-on costs you and which ones to look at. Also /pfperf check.
+Check my add-ons	Play for a minute, then see in plain words what each add-on costs you and which ones to look at. It can also wait for a stutter and tell you what caused it (/pfperf stutter). Also /pfperf check.
 Open the live window	A window of its own (/pfperf): FPS, memory, every script's time and memory like pfDebug, and each add-on's CPU and memory - safe to scan.
 Memory map	Every add-on as a block, as big as the memory it uses: see at a glance what fills it up. Needs ClassicAPI. Also /pfperf map.
 Performance HUD	A small click-through text in a corner: FPS, latency, memory and the 5 busiest scripts right now, updated once a second. Move it in layout mode. Also /pfperf hud.
@@ -2893,6 +2893,10 @@ Quick setup	Too much on screen? Pick how much of pfUI Octo you want. The core UI
 Clean screen while idle	Your player frame, action bars, buffs, meters and panels fade away while you are at full health, out of combat and have no target, and come back at once when anything happens or the mouse is on them. Chat and minimap stay. What fades, and when: Quality of Life > Frame fade.
 Like the original pfUI	pfUI's own nameplates, bags, tooltips and windows, and every extra off, so your own Outfitter, aux and threat meter can do their jobs. Your layout stays.
 #C	
+First steps
+#C	First steps
+Show me the basics	Five short steps: open the options, move a frame, right-click a preview, add an extra, and where to get help.
+#C	
 Set up your screen
 Play
 Christmas lights	The lights round this window.
@@ -5408,6 +5412,7 @@ Disable Module totems
 Disable Module tracking
 Disable Module transports
 Disable Module turtle-wow
+Disable Module tutorial
 Disable Module uf_tukui
 Disable Module unitframes-blizz
 Disable Module unitframes-clean
