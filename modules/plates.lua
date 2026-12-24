@@ -733,6 +733,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
     local ex = enemy and P.ExecutePct()
     local col
     if ex and pct > 0 and pct <= ex then col = COL.executecolor end
+    o.exlow = ex and pct <= ex and true or false
     local state = (S.threat == "1" and enemy) and P.ThreatState(unit, istarget) or nil
     local pv = plate.parent and plate.parent.preview
     if pv then
@@ -1900,18 +1901,74 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
   -- Health is event-driven (OnValueChanged), so only these need every frame:
   -- the target (and the plate just leaving it), queued events, mouseover,
   -- casts, anything animating (o.busy, set by P.Tick), previews and the test.
-  function P.Calm(parent, plate)
+  -- (24 Dec 2026, user: "a big AoE fight ... 100 adds getting aoed") The calm plates share one amount of work: up to
+  -- CROWD plates each gets calmfps, more of them take turns (100 plates: 9 a second each, never under 3), so 100 adds
+  -- cost about what 30 do. (later that day: "1000 adds") a plate between two redraws is one short look (NP.OnUpdate), its
+  -- full refresh comes once a second at the slowest, and a mob that starts a cast is redrawn at once (Wake). What is the same for every plate in a frame is asked once a frame, not once a plate.
+  P.CROWD = 30
+  local crowd = { n = 0, up = 0, every = 1 / 30, now = 0, guids = {}, ng = 0 }
+  P.crowd = crowd
+  function P.CrowdFps(n, fps)
+    if n <= P.CROWD then return fps end
+    return math.min(fps, math.max(3, fps * P.CROWD / n))
+  end
+  local function CrowdFrame()
     local fps = tonumber(S.calmfps) or 30
-    if fps >= 60 or S.enable ~= "1" then return end
+    crowd.n, crowd.up = crowd.up, 0
+    crowd.off = fps >= 60 or S.enable ~= "1"
+    crowd.every = 1 / P.CrowdFps(crowd.n, fps)
+    crowd.target, crowd.mouse, crowd.test = UnitExists("target"), UnitExists("mouseover"), P.Testing()
+    NP.crowd = not crowd.off and not crowd.test and crowd.n > P.CROWD
+    NP.tickevery = NP.crowd and math.max(.4, math.min(1, crowd.n / 300)) or .4
+    -- (a new target or mouseover: every plate looks at itself for a moment, the game changes alpha and glow around then)
+    crowd.now = GetTime()
+    crowd.sleep = NP.crowd and crowd.now >= (crowd.wake or 0)
+    if not NP.crowd and next(crowd.guids) then crowd.guids, crowd.ng = {}, 0 end
+  end
+  -- (no parent: it counts while the interface is hidden too)
+  local counter = CreateFrame("Frame")
+  counter:RegisterEvent("PLAYER_TARGET_CHANGED")
+  counter:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+  pcall(counter.RegisterEvent, counter, "UNIT_CASTEVENT")
+  counter:SetScript("OnEvent", function()
+    if event == "UNIT_CASTEVENT" then
+      -- (SuperWoW: who starts casting; the plate it was last seen on)
+      local plate = (arg3 == "START" or arg3 == "CHANNEL") and crowd.guids[arg1 or ""]
+      if plate then plate.calmAt = 0 end
+      return
+    end
+    crowd.target, crowd.mouse = UnitExists("target"), UnitExists("mouseover")
+    crowd.wake, crowd.sleep = GetTime() + .1, nil
+  end)
+  counter:SetScript("OnUpdate", CrowdFrame)
+
+  -- (calmAt in the future = asleep until then; anything that has to redraw on every frame sets it to 0)
+  function P.Calm(parent, plate)
+    crowd.up = crowd.up + 1
+    if crowd.off then return end
     local o = plate.octo
+    local asleep = plate.calmAt or 0
+    plate.calmAt = 0
     if plate.istarget or plate.eventcache or parent.preview or not o or o.busy then return end
     if plate.castbar:IsShown() or plate.cache.mouseover then return end
-    if UnitExists("target") and parent:GetAlpha() == 1 then return end
-    if UnitExists("mouseover") and plate.original.glow and plate.original.glow:IsShown() then return end
-    if P.Testing() then return end
+    if crowd.target and parent:GetAlpha() == 1 then return end
+    if crowd.mouse and plate.original.glow and plate.original.glow:IsShown() then return end
+    if crowd.test then return end
     local now = GetTime()
-    if (plate.calmAt or 0) > now then return true end
-    plate.calmAt = now + 1 / fps
+    if asleep > now then plate.calmAt = asleep return true end
+    -- (a little early or late each time: plates that came up together would all redraw in the same frame for ever)
+    plate.calmAt = now + crowd.every * (.75 + math.random() * .5)
+  end
+
+  -- may a hit in a crowd move the bar and its text alone? Not when it takes the mob into (or out of) execute range
+  function NP.QuickOk(plate, hp, maxhp)
+    local o = plate.octo
+    if not o or o.anim then return false end
+    if S.enable ~= "1" then return true end
+    local ex = (o.kind == "enemynpc" or o.kind == "enemyplayer") and P.ExecutePct()
+    if not ex then return not o.exlow end
+    if S.executemark == "1" and P.OWNFILL then return false end
+    return (maxhp > 0 and hp / maxhp * 100 <= ex) == (o.exlow or false)
   end
 
   -- Battleground filters (16 Nov 2026, user: "Enemy name plates only / Ignore enemy pet nameplates /
@@ -2086,6 +2143,10 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
   NP.OnUpdate = function(frame)
     local parent = frame or this
     local plate = parent and parent.nameplate
+    if crowd.sleep and plate and plate.calmAt and plate.calmAt > crowd.now and not plate.eventcache and not plate.octoFiltered then
+      crowd.up = crowd.up + 1
+      return
+    end
     if plate and P.Calm(parent, plate) then
       -- a filtered plate stays hidden between redraws, whatever else touched it
       if plate.octoFiltered and S.bg_nameonly ~= "1" then
@@ -2096,6 +2157,15 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
     end
     OnUpdate(frame)
     if parent then P.Tick(parent.nameplate) P.ApplyFilter(parent, parent.nameplate) end
+    if crowd.sleep and plate then
+      -- (now casting, growing or animating: every frame from here on)
+      if plate.istarget or plate.cache.mouseover or plate.octo and plate.octo.busy or plate.castbar:IsShown() then plate.calmAt = 0 end
+      local g = P.SuperWoW() and parent.GetName and parent:GetName(1)
+      if g and crowd.guids[g] ~= plate then
+        if crowd.ng > 2000 then crowd.guids, crowd.ng = {}, 0 end
+        crowd.guids[g], crowd.ng = plate, crowd.ng + 1
+      end
+    end
   end
 
   local UpdateConfig = NP.UpdateConfig
