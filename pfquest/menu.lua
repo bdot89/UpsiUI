@@ -38,7 +38,7 @@ do -- minimap icon
 
   pfQuestIcon:SetScript("OnEnter", function()
     GameTooltip:SetOwner(this, ANCHOR_BOTTOMLEFT)
-    GameTooltip:SetText("|cff33ffccpf|rQuest", 1, 1, 1, 1)
+    GameTooltip:SetText("|cff33b3ffUpsi|rQuest", 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(pfQuest_Loc["Left-Click"], pfQuest_Loc["Shortcut Menu"], 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(pfQuest_Loc["Shift-Click"], pfQuest_Loc["Move Button"], 1, 1, 1, 1, 1, 1)
     GameTooltip:Show()
@@ -246,21 +246,19 @@ do -- tracking menu
     },
   }
 
-  pfQuestMenu = CreateMenu(menu, "pfQuestMenu")
+  local MenuShow
+  -- (24 Dec 2026: made once, with the Turtle entry in it - turtle-pfQuest-trees.lua calls this)
   function pfQuest:RegisterTrackingMenuEntry(tracking, before)
     local position = table.getn(menu) + 1
     for index, entry in pairs(menu) do
       if entry[1] == before then position = index break end
     end
     table.insert(menu, position, tracking)
-    local shown = pfQuestMenu:IsShown()
-    local onShow = pfQuestMenu:GetScript("OnShow")
-    pfQuestMenu:Hide()
-    pfQuestMenu = CreateMenu(menu, "pfQuestMenuExtended")
-    pfQuestMenu:SetScript("OnShow", onShow)
-    if shown then pfQuestMenu:Show() end
+    if pfQuestMenu then pfQuestMenu:Hide() end
+    pfQuestMenu = CreateMenu(menu, "pfQuestMenu")
+    pfQuestMenu:SetScript("OnShow", MenuShow)
   end
-  pfQuestMenu:SetScript("OnShow", function()
+  MenuShow = function()
     -- create shortcuts
     local anchor = this.anchor or pfQuestIcon
     local config = pfQuest_track
@@ -291,5 +289,5 @@ do -- tracking menu
         frame[data[1]].check:SetChecked(config[data[1]] and true or false)
       end
     end
-  end)
+  end
 end

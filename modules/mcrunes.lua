@@ -1,4 +1,4 @@
-pfUI:RegisterModule("mcrunes", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("mcrunes", "vanilla", function ()
   -- pfUI Octo :: Molten Core runes (20 Dec 2026). Divinefail's MCRunes ("we often miss douses"), built in and fixed:
   --   * The rune is told by the douse's TARGET: SuperWoW gives the rune's GUID, and a game object's GUID carries its entry
   --     (Rune of Kress = 176956). Only without one, the last boss killed whose rune is still lit (no maps in dungeons).
@@ -225,6 +225,7 @@ pfUI:RegisterModule("mcrunes", "vanilla", function ()
   MR.frame = f
   local inside
   pfUI.api.libclient.Every(f, .1, function()
+    if not next(MR.pending) then return end
     local now = GetTime()
     for k, p in pairs(MR.pending) do
       if now >= p.at then
@@ -322,7 +323,7 @@ pfUI:RegisterModule("mcrunes", "vanilla", function ()
       Print("/douse - the seven runes and who doused them")
       Print("/douse report - the count in raid chat")
       Print("/douse mark <rune or boss> / unmark <rune or boss> - set one by hand")
-      Print("/douse reset - start again (for everyone with pfUI Octo)")
+      Print("/douse reset - start again (for everyone with UpsiUI)")
       Print("/douse mode auto|on|off - who posts; /douse ask on|off - ask after kills")
       Print("/douse first <rune> - the rune the Molten Giant's death asks for; /douse debug - how each rune was found")
       Print("Settings: Quality of Life > Raid Tools > Molten Core runes")

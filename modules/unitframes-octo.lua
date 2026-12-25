@@ -1,4 +1,4 @@
-pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   -- pfUI Octo unit frame extras (user, 22 Oct 2026: "look at this TPerl and
   -- use what it has in our addon, anything we miss must have the options and
   -- artwork"). TPerl is GPL-3 and pfUI is MIT: nothing of TPerl's code or art
@@ -20,7 +20,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   pfUI.ufExtras = UO
 
   local WHITE = "Interface\\Buttons\\WHITE8X8"
-  local ART = "Interface\\AddOns\\pfUI\\img\\bars\\"
+  local ART = pfUI_DIR .. "img\\bars\\"
   UO.ART = ART
 
   local function Col(s, fallback)
@@ -64,7 +64,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   -- ---------------------------------------------------------------- lists
 
   UO.SKINS = {
-    { key = "pfui", label = "pfUI's" },
+    { key = "pfui", label = "UpsiUI's" },
     { key = "thin", label = "Thin black", edge = WHITE, size = 1, off = 1, color = { 0, 0, 0, 1 } },
     { key = "shadow", label = "Soft shadow", edge = "img:glow2", size = 6, off = 4, color = { 0, 0, 0, .9 } },
     { key = "thick", label = "Thick black", edge = WHITE, size = 2, off = 2, color = { 0, 0, 0, 1 } },
@@ -103,7 +103,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
     -- pfUI-eliteoverlay: dragons wrapped round the frame's side (art by GaMu-ChAn); "Badge at" picks the side
     { key = "dragon", label = "Dragons (Elite Overlay)" },
   }
-  UO.DRAGON = "Interface\\AddOns\\pfUI\\img\\eliteoverlay\\"
+  UO.DRAGON = pfUI_DIR .. "img\\eliteoverlay\\"
   UO.CORNERS = {
     { key = "TOPRIGHT", label = "Top right" },
     { key = "TOPLEFT", label = "Top left" },
@@ -128,13 +128,33 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
     local have = {}
     for _, e in ipairs(list) do have[e] = true end
     for _, b in ipairs(UO.BARS) do
-      local path = string.gsub(b[1], "^img:", "Interface\\AddOns\\pfUI\\img\\")
+      local path = string.gsub(b[1], "^img:", pfUI_DIR .. "img\\")
       local e = path .. ":" .. b[2]
       if not have[e] then table.insert(list, e) end
     end
   end
 
   -- ---------------------------------------------------------------- build
+
+  function UO.MakeDragon(f)
+    if f.octoDragon then return end
+    f.octoDragon = CreateFrame("Frame", nil, f)
+    f.octoDragon:SetAllPoints(f)
+    f.octoDragon:SetFrameLevel((f:GetFrameLevel() or 0) + 8)
+    f.octoDragonTop = f.octoDragon:CreateTexture(nil, "OVERLAY")
+    f.octoDragonBottom = f.octoDragon:CreateTexture(nil, "OVERLAY")
+    f.octoDragonSide = f.octoDragon:CreateTexture(nil, "OVERLAY")
+    f.octoDragon:Hide()
+  end
+  function UO.MakeBorder(f)
+    if f.octoBorder then return end
+    f.octoBorder = CreateFrame("Frame", nil, f)
+    f.octoBorder:SetAllPoints(f)
+    f.octoBorder:SetFrameLevel((f:GetFrameLevel() or 0) + 7)
+    f.octoBorderPart = {}
+    for i = 1, 5 do f.octoBorderPart[i] = f.octoBorder:CreateTexture(nil, "ARTWORK") end
+    f.octoBorder:Hide()
+  end
 
   -- after pfUI's UpdateConfig: make and place the extras
   function UO.Configure(f)
@@ -242,23 +262,17 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
     f.octoEliteText:Hide()
 
     -- Elite Overlay dragons: a top and a bottom piece on the frame's side, above the bars
-    f.octoDragon = f.octoDragon or CreateFrame("Frame", nil, f)
-    f.octoDragon:SetAllPoints(f)
-    f.octoDragon:SetFrameLevel((f:GetFrameLevel() or 0) + 8)
-    f.octoDragonTop = f.octoDragonTop or f.octoDragon:CreateTexture(nil, "OVERLAY")
-    f.octoDragonBottom = f.octoDragonBottom or f.octoDragon:CreateTexture(nil, "OVERLAY")
-    f.octoDragonSide = f.octoDragonSide or f.octoDragon:CreateTexture(nil, "OVERLAY")
-    f.octoDragon:Hide()
+    -- (24 Dec 2026: ten pieces on every raid frame that hardly anybody shows) made when first picked: UO.MakeDragon
+    if f.octoDragon then
+      f.octoDragon:SetFrameLevel((f:GetFrameLevel() or 0) + 8)
+      f.octoDragon:Hide()
+    end
 
     -- (6 Dec 2026) painted frame border round the whole frame, 5 slices (UO.Border)
-    f.octoBorder = f.octoBorder or CreateFrame("Frame", nil, f)
-    f.octoBorder:SetAllPoints(f)
-    f.octoBorder:SetFrameLevel((f:GetFrameLevel() or 0) + 7)
-    if not f.octoBorderPart then
-      f.octoBorderPart = {}
-      for i = 1, 5 do f.octoBorderPart[i] = f.octoBorder:CreateTexture(nil, "ARTWORK") end
+    if f.octoBorder then
+      f.octoBorder:SetFrameLevel((f:GetFrameLevel() or 0) + 7)
+      f.octoBorder:Hide()
     end
-    f.octoBorder:Hide()
 
     f.octoStatus = f.octoStatus or top:CreateTexture(nil, "OVERLAY")
     f.octoStatus:SetWidth(18)
@@ -330,7 +344,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   -- (6 Dec 2026, user's painted sheet) the painted dragons replace the game's ones: each wraps the frame's side flush,
   -- its spine on the frame's edge and the head-to-tail gap exactly the frame's height (tools\MakeDragonArt.ps1
   -- measures them). Colours per kind: gold elite, silver rare, ice rare elite, red boss.
-  UO.DRAGONDIR = "Interface\\AddOns\\pfUI\\img\\dragons\\"
+  UO.DRAGONDIR = pfUI_DIR .. "img\\dragons\\"
   UO.DRAGONTIER = { elite = "elite", rare = "rare", rareelite = "rareelite", worldboss = "boss" }
   -- every colour a painted dragon comes in (o_dragoncol; the picture is <key>-<colour>). The first four are painted,
   -- the rest made from the silver one by tools\MakeDragonColours.ps1 (6 Dec 2026, user: "green and purple also
@@ -372,6 +386,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
     t:Show()
   end
   function UO.Dragon(f, kind, side, style, scale)
+    if f.octoClass and UO.DRAGONCOL[kind] then UO.MakeDragon(f) end
     local d, top, bot = f.octoDragon, f.octoDragonTop, f.octoDragonBottom
     local col = UO.DRAGONCOL[kind]
     if not d or not col then if d then d:Hide() end return end
@@ -408,7 +423,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   -- (6 Dec 2026, user's painted sheets) frame borders: the opening fits the frame exactly; the art is as tall as it
   -- needs to be for that, and wider frames are made by stretching two thin plain columns (s1, s2), so corners and
   -- the centre ornament keep their shape. A frame narrower than the art squeezes it a little instead.
-  UO.BORDERDIR = "Interface\\AddOns\\pfUI\\img\\borders\\"
+  UO.BORDERDIR = pfUI_DIR .. "img\\borders\\"
   UO.BORDERS = {}
   for _, d in ipairs(pfUI.artBorders or {}) do
     table.insert(UO.BORDERS, { key = d[1], label = d[2], by = d[3], tex = UO.BORDERDIR .. d[1], r = d[4], b = d[5],
@@ -447,10 +462,11 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
       il = 1 - s.ir, ir = 1 - s.il, s1 = 1 - s.s2, s2 = 1 - s.s1 }
   end
   function UO.Border(f, key, flip)
-    local b = f and f.octoBorder
-    if not b then return end
+    if not f or not f.octoClass then return end
+    local b = f.octoBorder
     local s = UO.BorderStyle(key)
-    if not s then b:Hide() return end
+    if not s then if b then b:Hide() end return end
+    if not b then UO.MakeBorder(f) b = f.octoBorder end
     local fw, fh = f:GetWidth() or 0, f:GetHeight() or 0
     if fw < 4 or fh < 4 then b:Hide() return end
     local slices, h = UO.BorderSlices(flip and UO.MirrorStyle(s) or s, fw, fh)
@@ -1136,7 +1152,7 @@ pfUI:RegisterModule("unitframes-octo", "vanilla:tbc", function ()
   local RefreshUnit = pfUI.uf.RefreshUnit
   pfUI.uf.RefreshUnit = function(self, unit, component)
     RefreshUnit(self, unit, component)
-    if unit and unit.octoClass then UO.Update(unit) end
+    if unit and unit.octoClass and component ~= "aura" then UO.Update(unit) end
     if unit and (not component or component == "all" or component == "aura") then UO.Auras(unit) end
   end
 

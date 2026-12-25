@@ -1,4 +1,4 @@
-pfUI:RegisterModule("eqcompare", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("eqcompare", "vanilla", function ()
   local sides = { "Left", "Right" }
   local loc = pfUI.cache["locale"]
   for key, value in pairs(L["itemtypes"]) do setglobal(key, value) end
@@ -172,9 +172,9 @@ pfUI:RegisterModule("eqcompare", "vanilla", function ()
     local rawborder, border = GetBorderSize()
 
     for i=1,this:NumLines() do
-      local tmpText = _G[this:GetName() .. "TextLeft"..i]
+      local line = _G[this:GetName() .. "TextLeft"..i]:GetText()
       for slotType, slotName in pairs(slotTable) do
-        if tmpText:GetText() == slotType then
+        if line == slotType then
           local slotID = GetInventorySlotInfo(slotTable[slotType])
 
           -- determine screen part

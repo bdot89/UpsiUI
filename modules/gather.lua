@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gather", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gather", "vanilla", function ()
   -- pfUI Octo :: gathering finder (9 Nov 2026; Bread: "using the range finder
   -- for mobs for gathering which displayed what it was that was close to you,
   -- it'd just need a filter/rule function for priority ... saves having to
@@ -290,15 +290,15 @@ pfUI:RegisterModule("gather", "vanilla", function ()
     end
     return list
   end
-  -- the same list, made again only when a setting or your skills change
-  -- (or every 10 s): with pfQuest's lists it is hundreds of entries
+  -- the same list, made again only when a setting or your skills change (SKILL_LINES_CHANGED): with pfQuest's lists it
+  -- is hundreds of entries
   function GF.WantedCached(now)
     local g = G()
     local key = (g.nodes or "") .. "|" .. (g.extra or "") .. "|" .. (g.learned or "") .. "|" .. (g.skill or "")
       .. (g.herbs or "") .. (g.ore or "") .. (g.fish or "") .. (g.chests or "")
-    if key ~= GF.wantKey or not GF.wantList or now - (GF.wantAt or 0) > 10 then
+    if key ~= GF.wantKey or not GF.wantList then
       local changed = key ~= GF.wantKey
-      GF.wantKey, GF.wantAt = key, now
+      GF.wantKey = key
       local old = GF.wantList
       GF.wantList = GF.Wanted(now)
       -- a different list starts the batches over
@@ -477,7 +477,7 @@ pfUI:RegisterModule("gather", "vanilla", function ()
     if not On("alert") then return end
     if On("sound") and type(_G.PlaySoundFile) == "function" then _G.PlaySoundFile("Sound\\Interface\\MapPing.wav") end
     if On("chat") and DEFAULT_CHAT_FRAME then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo:|r |cffffd100" .. e.name .. "|r in sight, " .. math.floor(e.dist + .5) .. " yd")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsiUI:|r |cffffd100" .. e.name .. "|r in sight, " .. math.floor(e.dist + .5) .. " yd")
     end
     if GF.frame then GF.frame.flash = GetTime() + 1.5 end
   end
@@ -607,9 +607,9 @@ pfUI:RegisterModule("gather", "vanilla", function ()
   local nextAt = 0
   function GF.Tick(now)
     if not On("enable") then
-      if GF.frame and not GF.preview then GF.frame:Hide() end
+      if GF.frame and not GF.preview and GF.frame:IsShown() then GF.frame:Hide() end
       -- (the box is off but nodes are still remembered for the map: a look a second)
-      if On("record") and not GF.preview and GF.Available() and now >= nextAt then
+      if On("record") and not GF.preview and now >= nextAt and GF.Available() then
         nextAt = now + 1
         if not ((_G.UnitOnTaxi and _G.UnitOnTaxi("player")) or (_G.UnitIsDeadOrGhost and _G.UnitIsDeadOrGhost("player"))) then GF.Scan(now) end
       end
@@ -796,6 +796,9 @@ pfUI:RegisterModule("gather", "vanilla", function ()
   -- friend, added once per data version; nodes already kept are not doubled (Remember checks)
   function GF.AddKnown()
     local k = _G.pfUI_gather_known
+    _G.pfUI_gather_known = nil -- (read once, then let go; the lists are only made when they are wanted)
+    if type(k) == "table" and type(k.make) == "function" and pfUI_cache.gathernodes_known ~= k.ver
+      and (GetLocale and GetLocale() or "enUS") == k.locale then k.zones = k.make() end
     if type(k) ~= "table" or type(k.zones) ~= "table" then return 0 end
     if (GetLocale and GetLocale() or "enUS") ~= k.locale then return 0 end
     if pfUI_cache.gathernodes_known == k.ver then return 0 end
@@ -808,7 +811,6 @@ pfUI:RegisterModule("gather", "vanilla", function ()
       end
     end
     pfUI_cache.gathernodes_known = k.ver
-    _G.pfUI_gather_known = nil
     return added
   end
   if pfUI_cache then GF.AddKnown() end
@@ -828,7 +830,7 @@ pfUI:RegisterModule("gather", "vanilla", function ()
     p:SetScript("OnEnter", function()
       WorldMapTooltip:SetOwner(this, "ANCHOR_RIGHT")
       WorldMapTooltip:AddLine(this.name)
-      WorldMapTooltip:AddLine(this.from and ("Seen here by " .. this.from) or "Seen here by pfUI's gathering finder", .7, .7, .7)
+      WorldMapTooltip:AddLine(this.from and ("Seen here by " .. this.from) or "Seen here by UpsiUI's gathering finder", .7, .7, .7)
       WorldMapTooltip:AddLine("Hide these: Show / hide map icons, at the map's top right", .45, .7, 1)
       WorldMapTooltip:Show()
     end)
@@ -984,9 +986,12 @@ pfUI:RegisterModule("gather", "vanilla", function ()
         GF.pinsDirty = true
       end
     elseif kind == "Q" then
+      local theirs, fit = tonumber(p[4]) or 0, p[5] == "1"
+      -- (a sleeping zone with nothing to tell is left asleep)
+      local s = Store()[key]
+      if fit and s and pfUI.Asleep(s) and (s.count or 0) <= theirs then return end
       local z = GF.ZoneOf(key)
       if not z then return end
-      local theirs, fit = tonumber(p[4]) or 0, p[5] == "1"
       local more = table.getn(z.nodes) > theirs
       if more or (z.fit and not fit) then
         replies[key] = { at = GetTime() + 1 + math.random() * 3, nodes = more, fit = z.fit and not fit }
@@ -995,8 +1000,8 @@ pfUI:RegisterModule("gather", "vanilla", function ()
   end
   function GF.ShareTick(now)
     if GF.askAt and now >= GF.askAt then
-      GF.askAt = GF.Ask() and nil or (now + 5)
-      if not Sharing() then GF.askAt = nil end
+      -- (24 Dec 2026: "x and nil or y" is always y, so it asked again every five seconds for ever)
+      if GF.Ask() or not Sharing() then GF.askAt = nil else GF.askAt = now + 5 end
     end
     for key, r in pairs(replies) do
       if now >= r.at then
@@ -1069,14 +1074,15 @@ pfUI:RegisterModule("gather", "vanilla", function ()
         if seen[name] or not data.meta[name] then return end
         seen[name] = true
         local cfg = rawget(_G, "pfQuestConfig")
-        local icon = (db.metaTrackingIcons and db.metaTrackingIcons[name]) or (((cfg and cfg.path) or "Interface\\AddOns\\pfUI\\pfquest") .. "\\img\\tracking\\" .. name)
+        local icon = (db.metaTrackingIcons and db.metaTrackingIcons[name]) or (((cfg and cfg.path) or pfUI_DIR .. "pfquest") .. "\\img\\tracking\\" .. name)
         table.insert(list, { key = "db:" .. name, label = label, icon = icon,
           on = function() local t = rawget(_G, "pfQuest_track") return type(t) == "table" and t[name] and true or false end,
           set = function(v) pcall(db.TrackMeta, db, name, v and true or false) end })
       end
       for _, t in ipairs(GF.TRACKS) do Add(t[1], t[2]) end
       local rest = {}
-      for name in pairs(data.meta) do if not seen[name] then table.insert(rest, name) end end
+      local pack = rawget(_G, "pfQuestPack")
+      for name in pairs(pack and pack.db == data and pack.meta or data.meta) do if not seen[name] then table.insert(rest, name) end end
       table.sort(rest)
       for _, name in ipairs(rest) do Add(name, string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2)) end
     end

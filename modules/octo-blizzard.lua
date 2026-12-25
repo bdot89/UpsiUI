@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
   -- pfUI Octo :: one switch per section between pfUI Octo's version and
   -- Blizzard's own, live, no reload (user, 23 Oct 2026: "turning on will put
   -- on the addons version of this turning off will put it back to your
@@ -174,7 +174,7 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
   if not snapOk then
     BZ.chat = BZ.chat or {}
     BZ.tips = BZ.tips or {}
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: chat / tooltip switch could not note the game's setup: " .. tostring(snapErr))
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: chat / tooltip switch could not note the game's setup: " .. tostring(snapErr))
   end
 
   -- ---------------------------------------------------------------- helpers
@@ -254,8 +254,9 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
     label = "Unit frames",
     blizz = function()
       for _, f in ipairs(pfUI.uf and pfUI.uf.frames or {}) do
-        if not f.octoPreview then Away(f) end
+        if not f.octoPreview and not (BZ.Keep and BZ.Keep(f.label)) then Away(f) end
       end
+      BZ.Clicks()
       if pfUI.combopoints then for _, c in pairs(pfUI.combopoints) do if type(c) == "table" and c.SetParent then Away(c) end end end
       -- (6 Nov 2026, Barbeque: the player frame came back without portrait or health bar. The game's
       -- XML runs UnitFrame_Initialize first - name / portrait / power events and the bars' health
@@ -308,7 +309,9 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
   S.castbar = {
     label = "Cast bar",
     blizz = function()
-      if pfUI.castbar then for _, k in ipairs({ "player", "target", "focus" }) do Away(pfUI.castbar[k]) end end
+      if pfUI.castbar then
+        for _, k in ipairs({ "player", "target", "focus" }) do if not (BZ.Keep and BZ.Keep("cast" .. k)) then Away(pfUI.castbar[k]) end end
+      end
       Restore(CastingBarFrame, false)
       Call(CastingBarFrame_OnLoad, CastingBarFrame)
     end,
@@ -346,12 +349,21 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
     end
     return out
   end
+  -- which of the game's four extra bars are on
+  function BZ.Extra(m)
+    SHOW_MULTI_ACTIONBAR_1, SHOW_MULTI_ACTIONBAR_2, SHOW_MULTI_ACTIONBAR_3, SHOW_MULTI_ACTIONBAR_4 = m[1], m[2], m[3], m[4]
+    if SetActionBarToggles then SetActionBarToggles(m[1], m[2], m[3], m[4]) end
+    if MultiActionBar_Update then pcall(MultiActionBar_Update) end
+  end
   S.actionbars = {
     label = "Action bars",
     blizz = function()
       for _, f in ipairs(PfBars()) do Away(f) end
       if pfUI.panel and pfUI.panel.microbutton then Away(pfUI.panel.microbutton) end
       Restore(MainMenuBar, true)
+      -- (the bags stand on the game's bar, not in a bar of ours beside it)
+      local bags = pfUI.panel and pfUI.panel.bagbar
+      if bags and bags.Return then bags.Return() Away(bags) end
       for i, n in ipairs({ "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft" }) do
         Restore(_G[n], false)
       end
@@ -362,9 +374,9 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
         local a, b, c, d = GetActionBarToggles()
         if a or b or c or d then m = { a, b, c, d } end
       end
-      SHOW_MULTI_ACTIONBAR_1, SHOW_MULTI_ACTIONBAR_2, SHOW_MULTI_ACTIONBAR_3, SHOW_MULTI_ACTIONBAR_4 = m[1], m[2], m[3], m[4]
-      if SetActionBarToggles then SetActionBarToggles(m[1], m[2], m[3], m[4]) end
-      if MultiActionBar_Update then pcall(MultiActionBar_Update) end
+      -- (a layout made of the game's bars says itself which of them it needs: layouts-forever.lua)
+      if BZ.WantBars then m = BZ.WantBars() or m end
+      BZ.Extra(m)
       for _, n in ipairs(MICRO_BUTTONS or {}) do
         local b = _G[n]
         if b then
@@ -380,6 +392,8 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
       if SetActionBarToggles then SetActionBarToggles(0, 0, 0, 0) end
       SHOW_MULTI_ACTIONBAR_1, SHOW_MULTI_ACTIONBAR_2, SHOW_MULTI_ACTIONBAR_3, SHOW_MULTI_ACTIONBAR_4 = nil, nil, nil, nil
       for _, f in ipairs(PfBars()) do Back(f) end
+      local bags = pfUI.panel and pfUI.panel.bagbar
+      if bags and bags.Fill then Back(bags) bags.Fill() end
       local mb = pfUI.panel and pfUI.panel.microbutton
       if mb then
         Back(mb)
@@ -447,12 +461,13 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
       end
       if MinimapCluster then MinimapCluster:Show() end
       if Minimap_Update then pcall(Minimap_Update) end
-      for _, f in pairs({ m, pfUI.tracking or false, pfUI.panel and pfUI.panel.minimap or false, pfUI.addonbuttons or false }) do if f then Away(f) end end
+      for _, f in pairs({ m, pfUI.tracking or false, pfUI.panel and pfUI.panel.minimap or false }) do if f then Away(f) end end
+      if pfUI.addonbuttons and pfUI.addonbuttons.OnGameMap then pcall(pfUI.addonbuttons.OnGameMap, pfUI.addonbuttons) end
     end,
     octo = function()
       local m = pfUI.minimap
       if not m then return end
-      for _, f in pairs({ m, pfUI.tracking or false, pfUI.panel and pfUI.panel.minimap or false, pfUI.addonbuttons or false }) do if f then Back(f) end end
+      for _, f in pairs({ m, pfUI.tracking or false, pfUI.panel and pfUI.panel.minimap or false }) do if f then Back(f) end end
       for _, n in ipairs({ "MinimapBorderTop", "MinimapZoneTextButton", "MinimapZoomIn", "MinimapZoomOut", "GameTimeFrame",
                            "MiniMapWorldMapButton", "MinimapToggleButton", "MiniMapMailBorder", "MiniMapBattlefieldBorder" }) do
         if _G[n] then _G[n]:Hide() end
@@ -1095,7 +1110,8 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
       local saved = pfUI_config and pfUI_config.position
       if type(managed) == "table" and type(saved) == "table" then
         for name in pairs(BZ.movable) do
-          if managed[name] and saved[name] then
+          -- (only its size saved: the game goes on placing it)
+          if managed[name] and saved[name] and saved[name].xpos then
             held = held or {}
             held[name] = managed[name]
             managed[name] = nil
@@ -1140,6 +1156,67 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
     end
   end
 
+  -- a frame with only a size saved (a layout of the game's own frames: the extra bar that stands on the main bar) goes
+  -- where the game has it: a place from another layout would stay on it
+  function BZ.Settle()
+    local any
+    local saved = pfUI_config and pfUI_config.position
+    for name in pairs(BZ.movable) do
+      local f, d, s = _G[name], BZ.DEFAULTS[name], type(saved) == "table" and saved[name]
+      if f and d and s and s.scale and not s.xpos then
+        f:ClearAllPoints()
+        for _, p in ipairs(d) do if _G[p[2]] then f:SetPoint(p[1], _G[p[2]], p[3], p[4], p[5]) end end
+        any = true
+      end
+    end
+    if any and type(_G.UIParent_ManageFramePositions) == "function" then pcall(_G.UIParent_ManageFramePositions) end
+  end
+
+  -- Click casting on the game's own frames (25 Dec 2026): the same clicks as on ours, for the units that have it on.
+  -- Without a spell on that click the game's own click runs.
+  function BZ.ClickCast(unit, kind, button)
+    local u = C.unitframes and C.unitframes[kind]
+    if not u or u.clickcast ~= "1" or not pfUI.uf or not pfUI.uf.EnableClickCast then return end
+    if SpellIsTargeting() or CursorHasItem() then return end
+    local stub = { label = unit, id = "", config = u }
+    pfUI.uf.EnableClickCast(stub)
+    local mod = (IsAltKeyDown() and "alt" or "") .. (IsControlKeyDown() and "ctrl" or "") .. (IsShiftKeyDown() and "shift" or "")
+    local act = stub.clickactions and stub.clickactions[mod .. button]
+    if not act or act == "" or string.find(act, "^menu") or string.find(act, "^target") then return end
+    local old = _G.this
+    _G.this = stub
+    local ok, err = pcall(pfUI.uf.ClickAction, pfUI.uf, button)
+    _G.this = old
+    if not ok then error(err, 0) end
+    return true
+  end
+  -- (its health and mana bars take clicks too: all of them end in these functions)
+  function BZ.Clicks()
+    if not BZ.clicksOn then
+      BZ.clicksOn = true
+      local function Wrap(name, Who)
+        local game = _G[name]
+        if type(game) ~= "function" then return end
+        _G[name] = function(a)
+          local unit, kind, button = Who(a)
+          if BZ.ClickCast(unit, kind, button) then return end
+          -- (the game takes any other button for the right one)
+          if button == "LeftButton" or button == "RightButton" then return game(a) end
+        end
+      end
+      Wrap("PlayerFrame_OnClick", function(a) return "player", "player", a or arg1 end)
+      Wrap("TargetFrame_OnClick", function(a) return "target", "target", a or arg1 end)
+      Wrap("PartyMemberFrame_OnClick", function(a)
+        local f = a or _G.this
+        return "party" .. (f and f.GetID and f:GetID() or 1), "group", arg1
+      end)
+    end
+    for _, n in ipairs({ "PlayerFrame", "TargetFrame", "PartyMemberFrame1", "PartyMemberFrame2", "PartyMemberFrame3", "PartyMemberFrame4" }) do
+      local f = _G[n]
+      if f and f.RegisterForClicks then f:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp", "Button4Up", "Button5Up") end
+    end
+  end
+
   -- ---------------------------------------------------------------- switching
 
   function BZ.IsBlizz(id) return C.blizz[id] == "1" end
@@ -1152,15 +1229,18 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
     C.blizz[id] = (which == "blizz") and "1" or "0"
     local ok, err = pcall(s[which == "blizz" and "blizz" or "octo"])
     BZ.state[id] = which
-    if ok then BZ.Movers(id, which == "blizz") end
+    if ok then
+      BZ.Movers(id, which == "blizz")
+      if which == "blizz" and id == "actionbars" then BZ.Settle() end
+    end
     if not ok then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: " .. s.label .. ": " .. tostring(err))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. s.label .. ": " .. tostring(err))
       -- a switch to Blizzard's that went wrong is undone at once
       if which == "blizz" then
         C.blizz[id] = "0"
         pcall(s.octo)
         BZ.state[id] = "octo"
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: " .. s.label .. " stays pfUI Octo's.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. s.label .. " stays UpsiUI's.")
       end
     end
     return ok
@@ -1227,7 +1307,7 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
     if not this.id then this:Hide() return end
     local left = math.ceil((this.untilT or 0) - GetTime())
     local s = S[this.id] or (this.id == "*" and { label = "whole UI" })
-    this.text:SetText("Blizzard's " .. string.lower(s and s.label or "") .. " is on.\nKeep it? Going back to pfUI Octo's in |cffffd100"
+    this.text:SetText("Blizzard's " .. string.lower(s and s.label or "") .. " is on.\nKeep it? Going back to UpsiUI's in |cffffd100"
       .. math.max(0, left) .. "|r s.")
     if left <= 0 then
       local id = this.id
@@ -1236,7 +1316,7 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
       if id == "*" then BZ.AllOcto() else BZ.Set(id, "octo") end
       local O = pfUI.octoui and pfUI.octoui.Options
       if O and O.PaintSwap then O:PaintSwap() end
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: not kept - " .. (s and s.label or id) .. " is pfUI Octo's again.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: not kept - " .. (s and s.label or id) .. " is UpsiUI's again.")
     end
   end)
   BZ.confirm = confirm
@@ -1266,7 +1346,7 @@ pfUI:RegisterModule("octo-blizzard", "vanilla", function ()
   -- the way back that needs no chat: a button in the Esc menu, and /octoundo
   if GameMenuFrame then
     local esc = CreateFrame("Button", "GameMenuButtonOctoUndo", GameMenuFrame, "GameMenuButtonTemplate")
-    esc:SetText("pfUI Octo: undo Blizzard")
+    esc:SetText("UpsiUI: undo Blizzard")
     esc:SetPoint("TOP", GameMenuFrame, "BOTTOM", 0, -4)
     esc:SetScript("OnClick", function()
       HideUIPanel(GameMenuFrame)

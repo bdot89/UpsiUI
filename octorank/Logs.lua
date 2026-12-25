@@ -92,7 +92,7 @@ local function watchSettings()
 end
 
 W:On("ADDON_LOADED", function(name)
-	if name ~= "pfUI" then return end
+	if name ~= UpsiUI_Folder then return end
 	watchSettings()
 	if OctoRankDB.opts.chronUse ~= true then quiet() end
 end)
@@ -368,9 +368,9 @@ local function hook()
 	end
 	-- lines written per file (a file nothing went into yet can still be renamed)
 	local flush = ChronicleLog.FlushToFile
-	ChronicleLog.FlushToFile = function(self)
+	ChronicleLog.FlushToFile = function(self, deferred)
 		local c = L.target and L.cur
-		local n = flush(self)
+		local n = flush(self, deferred)   -- (deferred was lost here: the whole fight was written in one frame)
 		if c and n and n > 0 then
 			c.lines = (c.lines or 0) + n
 			c.last = time()
@@ -384,7 +384,7 @@ local function hook()
 		return zoneInfo(self, force)
 	end
 end
-W:On("ADDON_LOADED", function(name) if name == "pfUI" then hook() end end)
+W:On("ADDON_LOADED", function(name) if name == UpsiUI_Folder then hook() end end)
 
 -- a loading screen: the next settled zone picks the file (Chronicle has flushed what came
 -- before into the old one)
@@ -400,23 +400,3 @@ W:On("PLAYER_REGEN_DISABLED", function()
 end)
 W:Every(1, function() if OctoRankDB and hooked then settleFile() end end)
 
------------------------------------------------------------------- hooks from the tracker
-
--- a boss was pulled (only in a raid or a 5-man: training dummies count as world bosses, and
--- one in a city started logging the open world, 16 Oct 2026)
-function L:OnFightStart()
-	if L.cur and L.cur.skip and L.target == L.cur.file then return end   -- "Don't log this raid"
-	local inInst, typ = IsInInstance()
-	if not inInst or (typ ~= "raid" and typ ~= "party") then return end
-	if OctoRankDB.opts.chronStartOnPull and L:Available() and L:Allowed() and not ChronicleLog:IsEnabled() then
-		ChronicleLog:Enable()
-		W.Print("Chronicle logging |cff33ff33started|r for the pull.")
-	end
-end
-
--- a boss fight ended (rec = the saved report)
-function L:OnFightEnd(rec)
-	if OctoRankDB.opts.chronSaveOnFight and L:Enabled() and not rec.demo then
-		L:Save(true)
-	end
-end

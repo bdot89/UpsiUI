@@ -1,4 +1,4 @@
-pfUI:RegisterModule("screens-share", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("screens-share", "vanilla", function ()
   -- pfUI Octo :: shared screens (22 Dec 2026, user: "add a box that says want to add your UI here? upload option that
   -- will share this with users instantly without a update").
   --
@@ -24,7 +24,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
   SC.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
   local CLASS = {}
   for _, c in ipairs(SC.CLASSES) do CLASS[c] = string.sub(c, 1, 1) .. string.lower(string.sub(c, 2)) end
-  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r layouts: " .. t) end
+  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r layouts: " .. t) end
   -- what a screen is for: "WARRIOR.2.m" = class, place in RL.SPECS, role
   local ROLE = { tank = "t", heal = "h", melee = "m", caster = "r", shot = "r" }
   SC.ROLES = { t = "Tank", h = "Healer", m = "Melee", r = "Ranged" }
@@ -89,7 +89,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
     end
     table.insert(out, "|cffffd24dDLLs|r  " .. (names[1] and table.concat(names, ", ") or "none needed"))
     table.insert(out, "|cffffd24dMemory|r  " .. mem .. " MB for all add-ons of its maker")
-    table.insert(out, "|cffffd24dpfUI Octo|r  " .. ver)
+    table.insert(out, "|cffffd24dUpsiUI|r  " .. ver)
     return out
   end
   local function MyClass() local _, c = UnitClass("player") return c end
@@ -207,7 +207,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
     if string.find(v, "[\\/]") then
       local low = string.gsub(string.lower(v), "/", "\\")
       if string.find(low, "..", 1, true) then return end
-      if string.find(low, "^interface\\addons\\pfui\\") or string.find(low, "^fonts\\%w+%.ttf$")
+      if string.find(low, "^interface\\addons\\pfui\\") or string.find(low, "^interface\\addons\\upsiui\\") or string.find(low, "^fonts\\%w+%.ttf$")
         or (string.find(low, "^interface\\") and not string.find(low, "^interface\\addons\\")) then return v end
       return
     end
@@ -399,7 +399,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
     local lay = L.Store()
     if table.getn(lay.list) >= 12 then Say("you have twelve layouts already: delete one first (Layouts & Art > Your layouts).") return end
     return RL.SaveFirst({ title = "Use " .. s.title, name = lay.current, go = "Save mine and use it",
-      text = "Your layout as it is now is saved first. Give it a name:",
+      text = "Your layout as it is now is saved first, under the name you like.",
       save = function(name)
         local cur = L.Store().current
         if name == "" then return nil, "it needs a name" end
@@ -571,7 +571,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
     if SC.up or SC.down then SC.Window() return end
     if not Bot() then Status("Sharing is not available on this realm right now. A code works everywhere.", true) return end
     return RL.SaveFirst({ title = "Share your layout", name = SC.Title(L.Store().current), go = "Share it with everybody",
-      text = "Everybody with pfUI Octo can use it right away. Its name:",
+      text = "Everybody with UpsiUI can use it right away. Its name:",
       find = "Shared: places, sizes, looks, cooldown spells and your character's name.\nNever: chat, gear, macros or lists. You can take it away again any time.",
       pick = SC.PickSpec, save = SC.Upload, run = function() end })
   end
@@ -1140,7 +1140,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
       f.noFn = function() f:Hide() L.Go(on.old) end
     elseif done then
       title = done .. " is shared"
-      info = "Everybody with pfUI Octo can use it now, no update needed.\n\nChanged your layout later? Share it again under the same name, the new one takes its place.\n"
+      info = "Everybody with UpsiUI can use it now, no update needed.\n\nChanged your layout later? Share it again under the same name, the new one takes its place.\n"
         .. "Take it away again: pick |cffffd24dShared by me|r on the page and right-click it."
       go, no = "See shared layouts", "Close"
       f.goFn = function() SC.want = { sort = "new", find = "", mine = true } if not O:IsShown() then O:Show() end O:Open("sharedscreens") end
@@ -1187,7 +1187,7 @@ pfUI:RegisterModule("screens-share", "vanilla", function ()
     head:SetText("Want to add your UI here?")
     local sub = W.Font(box:CreateFontString(nil, "OVERLAY"), 12, .88, .89, .92)
     sub:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -6)
-    sub:SetText("Share your layout: everybody with pfUI Octo can use it right away, no update needed.")
+    sub:SetText("Share your layout: everybody with UpsiUI can use it right away, no update needed.")
     local X = pfUI.xmas
     local go = W.Button(box, "Share my layout", 170, 30)
     if X and X.Button then X.Button(go, 190 / X.FS, "look", 40, 20) end

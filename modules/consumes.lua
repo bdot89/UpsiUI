@@ -1,4 +1,4 @@
-pfUI:RegisterModule("consumes", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("consumes", "vanilla", function ()
   -- pfUI Octo :: consumables tracker (11 Nov 2026; Wolfahrt on Discord: "a way to
   -- track consumes, with an edited list you can pick from the existing OctoWoW
   -- consumes, by character like this is the case for gear. It would then alert
@@ -509,14 +509,11 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
       if n == want then return id end
       if not partial and string.find(n, want, 1, true) then partial = id end
     end
-    local db = pfDB and pfDB["items"]
-    db = db and (db["loc"] or db["enUS"])
-    if type(db) == "table" then
-      for id, n in pairs(db) do
-        if type(n) == "string" and Lower(n) == want then return id end
-      end
+    local found
+    for id, n in pairs(pfUI.api.ItemsNamed(want)) do
+      if Lower(n) == want and (not found or id < found) then found = id end
     end
-    return partial
+    return found or partial
   end
 
   -- the item on the cursor (ClassicAPI GetCursorInfo, else the bag slot it was picked up from)
@@ -552,7 +549,7 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
     if UIErrorsFrame then UIErrorsFrame:AddMessage(text, r or 1, g or .82, b or .2, 1, 4) end
   end
   local function Chat(text)
-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r consumes: " .. text) end
+    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r consumes: " .. text) end
   end
   CS.Chat = Chat
 
@@ -594,7 +591,7 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
     if not e then Say("Nothing to put on: every consumable on your list is up (or none left in your bags).", .3, 1, .4) return end
     CS.Use(e)
   end
-  _G.BINDING_HEADER_PFCONSUMES = "pfUI Octo: OctoConsumes"
+  _G.BINDING_HEADER_PFCONSUMES = "UpsiUI: OctoConsumes"
   _G.BINDING_NAME_PFCONSUMENEXT = "Use the next missing consumable"
 
   -- ---------------------------------------------------------------- learning
@@ -672,9 +669,8 @@ pfUI:RegisterModule("consumes", "vanilla", function ()
     local l = CS.Active()
     CS.list = l
     local rows = {}
-    local buffs = CS.ReadBuffs()
-    local wpn = CS.Weapons()
-    CS.Learn(buffs)
+    local buffs, wpn
+    if l or CS.learning then buffs, wpn = CS.ReadBuffs(), CS.Weapons() CS.Learn(buffs) end
     if l then
       for _, e in ipairs(l.items) do
         if e.on ~= "0" then

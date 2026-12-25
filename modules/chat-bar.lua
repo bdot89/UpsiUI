@@ -1,4 +1,4 @@
-pfUI:RegisterModule("chat-bar", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("chat-bar", "vanilla:tbc", function ()
   -- pfUI Octo :: the NEW chat (23 Nov 2026; user: "combine the chats so you can quick toggle between this window and
   -- the original window ... with a new top bar on the chat", then "keep this optional in chat options make it clear at
   -- the top OLD CHAT OR NEW STYLE"). C.chat.style = "old" (pfUI's chat + the floating whisper window) | "new": buttons
@@ -223,7 +223,7 @@ pfUI:RegisterModule("chat-bar", "vanilla:tbc", function ()
   end
   -- the game's fonts and the clean ones pfUI ships (fonts\)
   CB.FONTS = {
-    { key = "default", label = "pfUI's font" },
+    { key = "default", label = "UpsiUI's font" },
     { key = "fira", label = "Fira Sans Condensed", path = pfUI.media["font:FiraSansCondensed-SemiBold.ttf"] },
     { key = "expressway", label = "Expressway", path = pfUI.media["font:Expressway.ttf"] },
     { key = "ptsans", label = "PT Sans Narrow", path = pfUI.media["font:PT-Sans-Narrow-Bold.ttf"] },

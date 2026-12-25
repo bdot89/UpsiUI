@@ -1,4 +1,4 @@
-pfUI:RegisterModule("art-manager", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("art-manager", "vanilla", function ()
   -- pfUI Octo :: the art manager (6 Dec 2026; user: "the art section should now host a full inventory of all our art and
   -- frames and power bars with FULL edit layout to make it easy for them to manage all art in one area make it amazing
   -- please and easy to use"). One more tab in Layouts & Art:
@@ -17,7 +17,7 @@ pfUI:RegisterModule("art-manager", "vanilla", function ()
   pfUI.artManager = AM
 
   local WHITE = "Interface\\BUTTONS\\WHITE8X8"
-  local BARS = "Interface\\AddOns\\pfUI\\img\\bars\\"
+  local BARS = pfUI_DIR .. "img\\bars\\"
   local function UO() return pfUI.ufExtras end
   local function UF() return pfUI.ufOcto end
   local function Dim(fs) fs:SetTextColor(W.C.dim[1], W.C.dim[2], W.C.dim[3]) return fs end
@@ -321,7 +321,7 @@ pfUI:RegisterModule("art-manager", "vanilla", function ()
           { key = "text", label = "Word", word = true, look = "Elite, Rare elite, Rare or Boss written on the frame." },
           { key = "crest:", label = "As on Art", crest = "", look = "The crest picked for every frame on the Art page." } }
         for _, e in ipairs(pfUI.art and pfUI.art.ELITE or {}) do
-          table.insert(out, { key = "crest:" .. e.key, label = e.label, crest = e.key, look = (e.group or "pfUI Octo") .. " crest." })
+          table.insert(out, { key = "crest:" .. e.key, label = e.label, crest = e.key, look = (e.group or "UpsiUI") .. " crest." })
         end
         return out
       end,
@@ -442,7 +442,7 @@ pfUI:RegisterModule("art-manager", "vanilla", function ()
 
   -- ======================================================================== Overview
   local function BuildOverview(p)
-    W.Heading(p, "Art & frames", { about = "Every picture pfUI Octo has, in one place: what there is, what you use, "
+    W.Heading(p, "Art & frames", { about = "Every picture UpsiUI has, in one place: what there is, what you use, "
       .. "and a click to change it. Open takes you to the page that edits it." })
 
     W.Card(p, "Inventory", { icon = "Interface\\Icons\\INV_Misc_Bag_10_Blue",

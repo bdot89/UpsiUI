@@ -1,4 +1,4 @@
-pfUI:RegisterModule("range-options", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("range-options", "vanilla", function ()
   -- pfUI Octo :: the Target range page (6 Nov 2026, modules/range.lua), under Unit Frames. Right-click
   -- the range box in Move Frames opens it. Every part of the display is its own switch, so it can be the
   -- whole box or just the number, put anywhere; text font, size, outline and colours are choices here.
@@ -21,7 +21,7 @@ pfUI:RegisterModule("range-options", "vanilla", function ()
     end, function() return pfUI.ConfigDefault(G(), key) end)
   end
   local function Fonts()
-    local list = { { key = "", label = "pfUI's font" } }
+    local list = { { key = "", label = "UpsiUI's font" } }
     local dd = pfUI.gui and pfUI.gui.dropdowns and pfUI.gui.dropdowns.fonts
     if type(dd) == "function" then dd = dd() end
     for _, e in ipairs(dd or {}) do

@@ -1,4 +1,4 @@
--- octo (26 Nov 2026, Wolfahrt: "my loading screen is now taking a looong time before connecting ... I suppose this comes
+if UpsiUI_Skip then return end -- octo (26 Nov 2026, Wolfahrt: "my loading screen is now taking a looong time before connecting ... I suppose this comes
 -- from PFUI"): a load clock with the client's own precise timer (debugprofilestop, in WoW.exe). Marks along the way
 -- (pfUI's first file, pfQuest's database and clean-ups, all files read, modules, skins, in the world) and each module's
 -- start; /pfload prints where the time went (kept in pfUI_cache.loadprof for the next session too).
@@ -7,7 +7,7 @@ function pfUI_LoadMark(name)
   if not debugprofilestop then return end
   table.insert(PFUI_LOADCLOCK.marks, { name, debugprofilestop(), gcinfo and gcinfo() or 0 })
 end
-pfUI_LoadMark("pfUI's first file")
+pfUI_LoadMark("UpsiUI's first file")
 
 -- octo (29 Nov 2026, user's game: 213 MB of Lua kept after a clean-up, then "not enough memory" (lmemPool.cpp) at the
 -- next big load): /pfmem - how much Lua memory each loading step and each add-on loaded after pfUI added, so the big
@@ -81,8 +81,8 @@ do
     local old = pfUIOctoNampowerOld()
     if not old or not StaticPopupDialogs or not StaticPopup_Show then return end
     StaticPopupDialogs["PFUI_OCTO_NAMPOWER"] = {
-      text = "|cff33ccffpfUI Octo|r\n\nPlease update your DLLs.\n\nYou have |cffff6060nampower " .. old .. "|r. "
-        .. "pfUI Octo now needs |cff40ff60nampower 5.0.0|r.\n\nClose the game, then run |cffffffffOcto Installer.bat|r "
+      text = "|cff33b3ffUpsi|cffffffffUI|r\n\nPlease update your DLLs.\n\nYou have |cffff6060nampower " .. old .. "|r. "
+        .. "UpsiUI now needs |cff40ff60nampower 5.0.0|r.\n\nClose the game, then run |cffffffffOcto Installer.bat|r "
         .. "and click Install / update. No installer yet? Copy the link below.",
       button1 = OKAY or "OK",
       hasEditBox = 1,
@@ -96,7 +96,7 @@ do
     }
     StaticPopup_Show("PFUI_OCTO_NAMPOWER")
     if DEFAULT_CHAT_FRAME then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: you have nampower " .. old .. " - please update your DLLs to "
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: you have nampower " .. old .. " - please update your DLLs to "
         .. "nampower 5.0.0 with the Octo Installer: " .. URL)
     end
   end)
@@ -108,9 +108,9 @@ function SlashCmdList.PFMEM()
   local lc = PFUI_LOADCLOCK
   local m = lc.marks
   collectgarbage()
-  p(string.format("|cff33ffccpfUI Octo|r Lua memory now (after a clean-up): |cffffffff%.1f MB|r", (gcinfo() or 0) / 1024))
-  if m[1] then p(string.format("   before pfUI (add-ons that load earlier): %.1f MB", (m[1][3] or 0) / 1024)) end
-  p("|cff33ffccgrowth during pfUI's loading steps:|r")
+  p(string.format("|cff33b3ffUpsi|cffffffffUI|r Lua memory now (after a clean-up): |cffffffff%.1f MB|r", (gcinfo() or 0) / 1024))
+  if m[1] then p(string.format("   before UpsiUI (add-ons that load earlier): %.1f MB", (m[1][3] or 0) / 1024)) end
+  p("|cff33ffccgrowth during UpsiUI's loading steps:|r")
   for i = 2, table.getn(m) do
     local d = (m[i][3] or 0) - (m[i - 1][3] or 0)
     if d > 1024 then p(string.format("   %6.1f MB  up to: %s", d / 1024, m[i][1])) end
@@ -118,7 +118,7 @@ function SlashCmdList.PFMEM()
   local list = {}
   for _, a in ipairs(lc.addons) do table.insert(list, a) end
   table.sort(list, function(a, b) return a[2] > b[2] end)
-  p("|cff33ffccbiggest add-ons loaded after pfUI started:|r")
+  p("|cff33ffccbiggest add-ons loaded after UpsiUI started:|r")
   for i = 1, math.min(10, table.getn(list)) do
     if list[i][2] > 512 then p(string.format("   %6.1f MB  %s", list[i][2] / 1024, tostring(list[i][1]))) end
   end
@@ -139,8 +139,8 @@ function pfUIOctoCheck()
   local function YN(v) return v and "yes" or "NO" end
   local cfg = G.pfUI_config or {}
   local dis = cfg.disabled or {}
-  local octo = G.pfUI and G.pfUI.version and G.pfUI.version.octo or (GetAddOnMetadata and GetAddOnMetadata("pfUI", "X-Octo-Version")) or "?"
-  Add("pfUI Octo check - version " .. tostring(octo) .. ", " .. (date and date("%Y-%m-%d %H:%M") or ""))
+  local octo = G.pfUI and G.pfUI.version and G.pfUI.version.octo or (GetAddOnMetadata and GetAddOnMetadata(UpsiUI_Folder, "X-Octo-Version")) or "?"
+  Add("UpsiUI check - version " .. tostring(octo) .. ", " .. (date and date("%Y-%m-%d %H:%M") or ""))
   -- the client's DLLs
   local capi = G.CLASSIC_API_VERSION or (G.C_UnitAuras and "yes (no version)") or "NO"
   Add("DLLs: ClassicAPI " .. tostring(capi) .. ", SuperWoW " .. tostring(G.SUPERWOW_VERSION or "NO")
@@ -164,11 +164,13 @@ function pfUIOctoCheck()
     or (G.pfQuestOctoSkip and "standalone") or (G.pfQuestOcto and "builtin") or "none"
   local db = G.pfDB
   local quests = 0
-  if type(db) == "table" and type(db.quests) == "table" and type(db.quests.data) == "table" then
+  if type(db) == "table" and G.pfQuestPack and G.pfQuestPack.db == db then
+    quests = G.pfQuestPack.QuestCount()
+  elseif type(db) == "table" and type(db.quests) == "table" and type(db.quests.data) == "table" then
     for _ in pairs(db.quests.data) do quests = quests + 1 end
   end
   local cache = G.pfUI_cache or {}
-  Add("pfQuest: " .. qstate .. (cfg.questing and cfg.questing.pfquest == "0" and " (switched off on the Questing page)" or "")
+  Add("UpsiQuest: " .. qstate .. (cfg.questing and cfg.questing.pfquest == "0" and " (switched off on the Questing page)" or "")
     .. ", database " .. (type(db) == "table" and (quests .. " quests") or "MISSING")
     .. ", map " .. YN(G.pfMap ~= nil) .. ", tracker " .. YN(G.pfQuestMapTracker ~= nil or G.pfQuestTracker ~= nil)
     .. (cache.pfquesterror and (", last load error: " .. tostring(cache.pfquesterror)) or ""))
@@ -189,6 +191,7 @@ function pfUIOctoCheck()
 end
 
 SLASH_PFUI1 = '/pfui'
+SLASH_PFUI2 = '/upsiui' -- (24 Dec 2026) the new name; /pfui stays
 function SlashCmdList.PFUI(msg, editbox)
   -- octo: "/pfui install" reruns the installer, "/pfui move" is /moveui
   local cmd = string.lower(msg or "")
@@ -203,9 +206,9 @@ function SlashCmdList.PFUI(msg, editbox)
     end
     if type(CopyToClipboard) == "function" then
       pcall(CopyToClipboard, table.concat(lines, "\n"))
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r: copied - paste it on Discord (Ctrl+V).")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: copied - paste it on Discord (Ctrl+V).")
     else
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r: take a screenshot of these lines for Discord.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: take a screenshot of these lines for Discord.")
     end
     return
   end
@@ -224,7 +227,7 @@ function SlashCmdList.PFUI(msg, editbox)
     local O = pfUI.octoui and pfUI.octoui.Options
     if pfUI_cache and pfUI_cache.octoui then pfUI_cache.octoui.winscale = nil end
     if O and O.ResetScale then O:ResetScale() end
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r: the options window is back to its normal size.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: the options window is back to its normal size.")
     if pfUI.gui and not pfUI.gui:IsShown() then pfUI.gui:Show() end
     return
   elseif string.find(cmd, "^text") then
@@ -233,7 +236,7 @@ function SlashCmdList.PFUI(msg, editbox)
     local _, _, pct = string.find(cmd, "^text%s*(%d+)")
     if W and W.SetTextScale then
       local s = W.SetTextScale(pct and tonumber(pct) / 100 or 1)
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r: window text at " .. math.floor(s * 100 + .5) .. "% (100 to 140; /pfui text 120).")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: window text at " .. math.floor(s * 100 + .5) .. "% (100 to 140; /upsiui text 120).")
     end
     return
   elseif (cmd == "export" or cmd == "import" or cmd == "share") and pfShare then
@@ -254,6 +257,47 @@ function SlashCmdList.GM(msg, editbox)
 end
 
 pfUI = CreateFrame("Frame", nil, UIParent)
+-- (24 Dec 2026, user: "Yes, make it standard") the UpsiUI skin is the standard one for new players. Whoever had our version
+-- already and never picked a skin was looking at Christmas: that is written down once per account, so theirs stays.
+function pfUI.KeepSkin(cache, fresh, original)
+  if cache.skinkept then return end
+  cache.skinkept = 1
+  local ours = type(cache.octoui) == "table" or cache.octonew or (not fresh and not original)
+  if not ours then return end
+  if type(cache.octoui) ~= "table" then cache.octoui = {} end
+  if not cache.octoui.skin then cache.octoui.skin = "xmas" end
+end
+
+-- (24 Dec 2026, user: "everything pf") every /pfsomething answers to /upsisomething too, which is what the texts say now;
+-- the old names stay, so nobody's macro breaks. Only the names of commands that exist are looked at. Run when the world
+-- is there and again when the options window opens (some parts start later).
+function pfUI:UpsiCommands()
+  local env, new = getfenv(0), 0
+  for key in pairs(SlashCmdList) do
+    if type(key) == "string" then
+      local n, want, have = 1, {}, {}
+      while n < 30 and type(rawget(env, "SLASH_" .. key .. n)) == "string" do
+        local cmd = string.lower(rawget(env, "SLASH_" .. key .. n))
+        have[cmd] = true
+        local _, _, rest = string.find(cmd, "^/pf(%a+)$")
+        if rest then table.insert(want, "/upsi" .. rest) end
+        n = n + 1
+      end
+      for _, cmd in ipairs(want) do
+        if not have[cmd] then
+          env["SLASH_" .. key .. n] = cmd
+          have[cmd], n, new = true, n + 1, new + 1
+        end
+      end
+    end
+  end
+  return new
+end
+do
+  local late = CreateFrame("Frame")
+  late:RegisterEvent("PLAYER_ENTERING_WORLD")
+  late:SetScript("OnEvent", function() pfUI:UpsiCommands() end)
+end
 pfUI:RegisterEvent("ADDON_LOADED")
 pfUI:RegisterEvent("PLAYER_ENTERING_WORLD")
 
@@ -284,7 +328,7 @@ function SlashCmdList.PFLOAD()
     steps, mods, total = lp.steps or {}, lp.mods or {}, lp.total or 0
   end
   local p = function(s) DEFAULT_CHAT_FRAME:AddMessage(s) end
-  p(string.format("|cff33ffccpfUI Octo|r load time: |cffffffff%.1f s|r from pfUI's first file to the world", total / 1000))
+  p(string.format("|cff33b3ffUpsi|cffffffffUI|r load time: |cffffffff%.1f s|r from UpsiUI's first file to the world", total / 1000))
   for _, s in ipairs(steps) do p(string.format("   %6.0f ms  up to: %s", s[2], s[1])) end
   p("|cff33ffccslowest module starts:|r")
   for i = 1, math.min(12, table.getn(mods)) do p(string.format("   %6.0f ms  %s", mods[i][2], mods[i][1])) end
@@ -342,16 +386,8 @@ pfUI.hooks = {}
 pfUI.env = {}
 
 -- detect current addon path
-local tocs = { "", "-master", "-tbc", "-wotlk" }
-for _, name in pairs(tocs) do
-  local current = string.format("pfUI%s", name)
-  local _, title = GetAddOnInfo(current)
-  if title then
-    pfUI.name = current
-    pfUI.path = "Interface\\AddOns\\" .. current
-    break
-  end
-end
+pfUI.name = UpsiUI_Folder -- "pfUI" or "UpsiUI" (folder.lua)
+pfUI.path = "Interface\\AddOns\\" .. UpsiUI_Folder
 
 -- handle/convert media dir paths
 pfUI.media = setmetatable({}, { __index = function(tab,key)
@@ -361,7 +397,7 @@ pfUI.media = setmetatable({}, { __index = function(tab,key)
   elseif strfind(value, "font:") then
     value = string.gsub(value, "font:", pfUI.path .. "\\fonts\\")
   else
-    value = string.gsub(value, "Interface\\AddOns\\pfUI\\", pfUI.path .. "\\")
+    value = UpsiUI_FixPaths(value) -- (another add-on may ask for "Interface\\AddOns\\pfUI\\...")
   end
   rawset(tab,key,value)
   return value
@@ -750,7 +786,7 @@ pfUI:SetScript("OnEvent", function()
     return
   end
   if arg1 == pfUI.name then
-    pfUI_LoadMark("every file read (pfUI and pfQuest)")
+    pfUI_LoadMark("every file read (UpsiUI and UpsiQuest)")
     -- read pfUI version from .toc file
     local major, minor, fix = pfUI.api.strsplit(".", tostring(GetAddOnMetadata(pfUI.name, "Version")))
     pfUI.version.major = tonumber(major) or 1
@@ -795,6 +831,8 @@ pfUI:SetScript("OnEvent", function()
       if type(pfUI_config.nameplates) == "table" then pfUI_config.nameplates.raidiconabove = "1" end
     end
 
+    pfUI.KeepSkin(pfUI_cache, pfUI.freshInstall, original)
+
     pfUI:LoadConfig()
     pfUI:MigrateConfig()
     pfUI:UpdateFonts()
@@ -808,9 +846,23 @@ pfUI:SetScript("OnEvent", function()
       say:RegisterEvent("PLAYER_ENTERING_WORLD")
       say:SetScript("OnEvent", function()
         this:UnregisterAllEvents()
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: your pfUI setup is kept as it was, and every extra is off. "
-          .. "Add the ones you like: |cffffffff/pfui|r > Home > Quick setup > |cffffffffPick parts|r.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: your pfUI setup is kept as it was, and every extra is off. "
+          .. "Add the ones you like: |cffffffff/upsiui|r > Home > Quick setup > |cffffffffPick parts|r.")
       end)
+    end
+
+    -- (24 Dec 2026, user: pfUI Octo becomes UpsiUI) said once per account to those who knew the old name
+    if not pfUI_cache.upsiui then
+      pfUI_cache.upsiui = 1
+      if not pfUI.freshInstall and not original then
+        local say = CreateFrame("Frame")
+        say:RegisterEvent("PLAYER_ENTERING_WORLD")
+        say:SetScript("OnEvent", function()
+          this:UnregisterAllEvents()
+          DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: pfUI Octo is now called UpsiUI. "
+            .. "Your settings are unchanged, and |cffffffff/pfui|r still opens the options (|cffffffff/upsiui|r too).")
+        end)
+      end
     end
 
     -- (15 Dec 2026, user: players find it "overwhelming ... maybe have all modules turned off ... unless they choose
@@ -901,7 +953,7 @@ error = function(msg)
     local ok, st = pcall(debugstack, 2, 12, 4)
     if ok and st then DEFAULT_CHAT_FRAME:AddMessage("|cffcc3333C stack overflow, from:|r " .. string.sub(st, 1, 900)) end
   end
-  if string.find(msg, "AddOns\\pfUI") then
+  if string.find(msg, "AddOns\\" .. UpsiUI_Folder .. "\\", 1, true) then
     DEFAULT_CHAT_FRAME:AddMessage("|cffcc3333ERROR: |cffff5555".. (msg or "nil" ))
   elseif not pfUI_config or (pfUI_config.global and pfUI_config.global.errors == "1") then
     DEFAULT_CHAT_FRAME:AddMessage("|cffcc3333ERROR: |cffff5555".. (msg or "nil" ))

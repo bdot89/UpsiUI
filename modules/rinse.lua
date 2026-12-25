@@ -1,4 +1,4 @@
-pfUI:RegisterModule("rinse", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("rinse", "vanilla", function ()
   -- pfUI Octo :: OctoRinse (17 Nov 2026; user: "This is my rinse version i want to FULLY implement it into pfUI keeping
   -- all the settings making it use classicAPI or any DLL where it can to make it fast instant better ... all boss lists
   -- should be there. When you ignore a spell on the boss list this is only for bosses it wont affect PvP or other
@@ -1585,7 +1585,7 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
   -- bar options") the looks: fill = the row's school-colour fill (0 = only the fade at its left), rim = a border in the
   -- school's colour, big = larger words, oneline = player and debuff on one line, grid = a row of big icons
   R.LOOKS = {
-    { key = "octo", label = "pfUI Octo", tip = "Dark rows, a fade of the school's colour at the left, the debuff over the player." },
+    { key = "octo", label = "UpsiUI", tip = "Dark rows, a fade of the school's colour at the left, the debuff over the player." },
     { key = "bars", label = "Bars", fill = .55, edge = 4, tip = "Each row filled with its school's colour - you see what to cure from across the screen." },
     { key = "bright", label = "Bright", fill = .75, rim = 2, big = 2, edge = 4, tip = "A strong fill, a border in the school's colour and bigger words: the easiest to see." },
     { key = "compact", label = "Compact", oneline = true, small = true, tip = "Slim rows: player and debuff on one line." },
@@ -2046,6 +2046,8 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
   local prioAt
   ev:SetScript("OnEvent", function()
     if event == "UNIT_AURA" then
+      -- (nobody is read while the list is away: all of them are when it comes back)
+      if not frame:IsShown() then R.stale = true return end
       -- only that player is read again (by name: tokens differ between events and the scan)
       local n = arg1 and UnitName(arg1)
       -- (22 Dec 2026) while nothing is scanned (no cure to give) every name in reach stayed on this list: past 80 the
@@ -2134,8 +2136,8 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
       nextWatch = now + .5
       local ok = R.WhereOk()
       R.here = ok
-      if ok then R.Watch() end
-      if ok and R.CanAny() then frame:Show() else frame:Hide() end
+      -- (24 Dec 2026: a class that cures nothing asked for every raider's target twice a second)
+      if ok and R.CanAny() then R.Watch() frame:Show() else frame:Hide() end
     end
     if not R.here or not frame:IsShown() then return end
     -- instant: an aura change rescans on the next frame (at most 20 a second; in a raid, where auras change all the
@@ -2144,6 +2146,7 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
     if (R.dirty and now >= nextScan - soon) or now >= nextScan then
       R.dirty = nil
       nextScan = now + .25
+      if R.stale then R.stale = nil R.ForgetReads() end
       R.Scan()
     end
   end)
@@ -2154,7 +2157,7 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
 
   -- ---------------------------------------------------------------- keys and commands
 
-  _G.BINDING_HEADER_PFRINSE = "pfUI Octo: OctoRinse"
+  _G.BINDING_HEADER_PFRINSE = "UpsiUI: OctoRinse"
   _G.BINDING_NAME_PFRINSE = "Cure the top debuff"
   _G.BINDING_NAME_PFRINSEBOSSES = "Open the boss lists"
   _G.BINDING_NAME_PFRINSEOPTIONS = "Open OctoRinse's options"
@@ -2225,7 +2228,7 @@ pfUI:RegisterModule("rinse", "vanilla", function ()
     R.aside = true
     if C.rinse.asked ~= "1" and CreateQuestionDialog then
       C.rinse.asked = "1"
-      CreateQuestionDialog("OctoRinse is UpsiRinse built into pfUI Octo, with every setting copied over. Switch UpsiRinse off and reload now?",
+      CreateQuestionDialog("OctoRinse is UpsiRinse built into UpsiUI, with every setting copied over. Switch UpsiRinse off and reload now?",
         function()
           if DisableAddOn then DisableAddOn("UpsiRinse") DisableAddOn("Rinse") end
           ReloadUI()

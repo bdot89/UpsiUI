@@ -1,4 +1,4 @@
-pfUI:RegisterModule("firstrun", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("firstrun", "vanilla:tbc", function ()
   -- The install wizard, laid out like ElvUI's installer: one window with the
   -- steps listed on the left, the current step's text and choices on the
   -- right, and Previous / Next / Skip at the bottom. Each step stays a
@@ -119,7 +119,7 @@ pfUI:RegisterModule("firstrun", "vanilla:tbc", function ()
     -- header
     f.header = Font(f, C.global.font_size + 6)
     f.header:SetPoint("TOPLEFT", 12, -10)
-    f.header:SetText(accent .. "pf|rUI " .. accent .. "Octo|r " .. T["Installation"])
+    f.header:SetText("|cff33b3ffUpsi|cffffffffUI|r " .. T["Installation"])
 
     f.close = CreateFrame("Button", nil, f)
     f.close:SetPoint("TOPRIGHT", -8, -8)
@@ -263,7 +263,7 @@ pfUI:RegisterModule("firstrun", "vanilla:tbc", function ()
   -- welcome dialog
   pfUI.firstrun:AddStep("init", function()
     local f = CreateFirstRunPage(T["Welcome"])
-    f.text:SetText(T["Welcome to pfUI Octo!\n\nThis installer sets up your interface in a few steps: the look, where your raid frames go, game settings and chat.\n\nEvery step can be skipped and changed later in the options (/pfui). Run this installer again with /pfui install."])
+    f.text:SetText(T["Welcome to UpsiUI!\n\nThis installer sets up your interface in a few steps: the look, where your raid frames go, game settings and chat.\n\nEvery step can be skipped and changed later in the options (/upsiui). Run this installer again with /upsiui install."])
     return f
   end, T["Welcome"])
 
@@ -528,7 +528,7 @@ pfUI:RegisterModule("firstrun", "vanilla:tbc", function ()
   -- finalize dialog
   pfUI.firstrun:AddStep("finalize", function()
     local f = CreateFirstRunPage(T["Finished"])
-    f.text:SetText(T["Your interface is now set up.\n\n|cffffffff/pfui|r opens the options, |cffffffff/moveui|r moves frames, |cffffffff/export|r shares your profile as a text string.\n\nHave a nice trip!"])
+    f.text:SetText(T["Your interface is now set up.\n\n|cffffffff/upsiui|r opens the options, |cffffffff/moveui|r moves frames, |cffffffff/export|r shares your profile as a text string.\n\nHave a nice trip!"])
     if pfUI.firstrun.partsChanged then
       f.text:SetText(f.text:GetText() .. "\n\n" .. accent .. T["Reload now to turn the parts you picked on or off."] .. "|r")
     end

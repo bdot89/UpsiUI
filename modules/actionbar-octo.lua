@@ -1,4 +1,4 @@
-pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
   -- pfUI Octo action bars: Bartender4's ideas on pfUI's own bars (user, 22 Oct
   -- 2026: "rebuilding the Action bar module ... like Bartender, with as many
   -- options and looks"). Bartender4 is All Rights Reserved: nothing of it is
@@ -28,7 +28,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
   -- ---------------------------------------------------------------- button skins
 
   local WHITE = "Interface\\Buttons\\WHITE8X8"
-  local ART = "Interface\\AddOns\\pfUI\\img\\bars\\"
+  local ART = pfUI_DIR .. "img\\bars\\"
   AB.ART = ART
 
   -- A skin is a set of parts drawn round and over each button (25 Oct 2026,
@@ -49,7 +49,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
   -- game's frame. Only the ideas: nothing of their code or art is used.
   -- Everything hangs on pfUI's backdrop, so a hidden empty slot hides it all.
   AB.SKINS = {
-    { key = "pfui", label = "Thin black (pfUI)" },
+    { key = "pfui", label = "Thin black (UpsiUI)" },
     { key = "shadow", label = "Soft shadow", outer = { 5, 0, "glow2" }, colors = { outer = "0,0,0,.85" } },
     { key = "thick", label = "Thick black", edge = { 2, 0 }, colors = { edge = "0,0,0,1" } },
     { key = "accent", label = "Thin colour line", edge = { 1, 0 }, colors = { edge = "accent" } },
@@ -214,25 +214,34 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
     end
     -- over the icon
     local showing = holder == f or holder:IsShown()
-    local t = Over(f, "octoGloss", ART .. "btn-gloss", "ADD")
-    t:SetAllPoints(f)
-    t:SetVertexColor(AB.PartColor(sk, "gloss", own))
-    t.want = sk.gloss and true or nil
-    t = Over(f, "octoShade", ART .. "btn-inner", "BLEND")
-    t:SetAllPoints(f)
-    t:SetVertexColor(AB.PartColor(sk, "shade", own))
-    t.want = sk.shade and true or nil
+    -- (24 Dec 2026: made when a skin first has the part; 420 pictures at every login that most skins never show)
+    local t
+    if sk.gloss or f.octoGloss then
+      t = Over(f, "octoGloss", ART .. "btn-gloss", "ADD")
+      t:SetAllPoints(f)
+      t:SetVertexColor(AB.PartColor(sk, "gloss", own))
+      t.want = sk.gloss and true or nil
+    end
+    if sk.shade or f.octoShade then
+      t = Over(f, "octoShade", ART .. "btn-inner", "BLEND")
+      t:SetAllPoints(f)
+      t:SetVertexColor(AB.PartColor(sk, "shade", own))
+      t.want = sk.shade and true or nil
+    end
     -- (the game's frame is 66 px round a 36 px button)
-    t = Over(f, "octoFrame", "Interface\\Buttons\\UI-Quickslot2", "BLEND")
-    local w = tonumber(f:GetWidth()) or 36
-    t:ClearAllPoints()
-    t:SetPoint("CENTER", f, "CENTER", 0, 0)
-    t:SetWidth(w * 66 / 36)
-    t:SetHeight(w * 66 / 36)
-    t:SetVertexColor(AB.PartColor(sk, "frame", own))
-    t.want = sk.frame and true or nil
+    if sk.frame or f.octoFrame then
+      t = Over(f, "octoFrame", "Interface\\Buttons\\UI-Quickslot2", "BLEND")
+      local w = tonumber(f:GetWidth()) or 36
+      t:ClearAllPoints()
+      t:SetPoint("CENTER", f, "CENTER", 0, 0)
+      t:SetWidth(w * 66 / 36)
+      t:SetHeight(w * 66 / 36)
+      t:SetVertexColor(AB.PartColor(sk, "frame", own))
+      t.want = sk.frame and true or nil
+    end
     for _, k in ipairs(OVER) do
-      if f[k].want and showing then f[k]:Show() else f[k]:Hide() end
+      local o = f[k]
+      if o then if o.want and showing then o:Show() else o:Hide() end end
     end
   end
 
@@ -267,7 +276,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
 
   -- hover and press looks
   AB.STYLES = {
-    { key = "pfui", label = "pfUI glow" },
+    { key = "pfui", label = "UpsiUI glow" },
     { key = "light", label = "Light", add = .25 },
     { key = "medium", label = "Medium", add = .45 },
     { key = "strong", label = "Strong", add = .7 },
@@ -344,7 +353,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
 
   -- slot backgrounds, under the icon
   AB.SLOTS = {
-    { key = "pfui", label = "pfUI's" },
+    { key = "pfui", label = "UpsiUI's" },
     { key = "solid", label = "Solid colour" },
     { key = "grad", label = "Gradient", tex = "btn-grad" },
     { key = "stripes", label = "Stripes", tex = "btn-stripes" },
@@ -490,7 +499,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
       g.spark = {}
       for i = 1, 4 do
         g.spark[i] = g:CreateTexture(nil, "OVERLAY")
-        g.spark[i]:SetTexture("Interface\\AddOns\\pfUI\\img\\plates\\cp-glow")
+        g.spark[i]:SetTexture(pfUI_DIR .. "img\\plates\\cp-glow")
         g.spark[i]:SetBlendMode("ADD")
       end
       g.inner = g:CreateTexture(nil, "OVERLAY")
@@ -760,7 +769,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
   -- ------------------------------------------------ equipped border
 
   AB.EQSTYLES = {
-    { key = "fill", label = "Green tint (pfUI)" },
+    { key = "fill", label = "Green tint (UpsiUI)" },
     { key = "border", label = "Quality border" },
     { key = "both", label = "Tint and border" },
     { key = "none", label = "None" },
@@ -809,16 +818,24 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
 
   -- ------------------------------------------------ on every button
 
+  function AB.Hover(f)
+    if not f.highlight then return end -- (made at its first hover: actionbar.lua Highlight)
+    local look = C.bars.hover_style or "pfui"
+    local ours = look == "none"
+    if f.octoHover or (look ~= "pfui" and look ~= "none") then
+      if not f.octoHover then f.octoHover = AB.Layer(f.highlight, 0) end
+      ours = AB.Paint(f.octoHover, "hover")
+    end
+    f.highlight:SetBackdropBorderColor(1, 1, 1, ours and 0 or .8)
+  end
+
   function AB.Effects(f)
     -- hover: our layer rides on pfUI's highlight frame (shown on mouse-over
     -- and key down); pfUI's own glow border hides under another style
-    if f.highlight then
-      if not f.octoHover then f.octoHover = AB.Layer(f.highlight, 0) end
-      local ours = AB.Paint(f.octoHover, "hover")
-      f.highlight:SetBackdropBorderColor(1, 1, 1, ours and 0 or .8)
-    end
+    AB.Hover(f)
     -- press
-    if not f.octoPress then
+    local press = C.bars.press_style or "pfui"
+    if not f.octoPress and press ~= "pfui" and press ~= "none" then
       f.octoPress = AB.Layer(f, 2)
       f.octoPress:Hide()
       f.octoPress:SetScript("OnUpdate", PressWatch)
@@ -828,7 +845,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
         f:HookScript("OnClick", PressKey)
       end
     end
-    f.octoPress.on = AB.Paint(f.octoPress, "press") and C.bars.press_style ~= "none" or nil
+    if f.octoPress then f.octoPress.on = AB.Paint(f.octoPress, "press") and press ~= "none" or nil end
     -- cooldown swipe: the game's clock shows only in "clock"
     if f.cd then
       f.cd.octoButton = f
@@ -1065,7 +1082,7 @@ pfUI:RegisterModule("actionbar-octo", "vanilla:tbc", function ()
              { spacing = spacing, background = background, showempty = showempty }, idea }
   end
   AB.PRESETS = {
-    L("pfui", "pfUI", "pfui", ".08", "pfui", "1", "1", "1", "pfUI's own: thin black borders on a bar backdrop."),
+    L("pfui", "UpsiUI", "pfui", ".08", "pfui", "1", "1", "1", "UpsiUI's own: thin black borders on a bar backdrop."),
     L("clean", "Clean", "shadow", ".1", "pfui", "3", "0", "0", "A soft shadow under each button, no bar backdrop (ElvUI's idea)."),
     L("bold", "Bold", "thick", ".12", "pfui", "4", "0", "1", "Thick black frames, empty slots kept."),
     L("neon", "Neon", "neon", ".1", "pfui", "6", "0", "0", "A bright line with a coloured halo. Pick its colours under Look colours."),

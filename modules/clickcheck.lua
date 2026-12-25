@@ -1,10 +1,10 @@
-pfUI:RegisterModule("clickcheck", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("clickcheck", "vanilla:tbc", function ()
   -- /pfclick (6 Dec 2026, user: "my left click keeps bugging out i have to relog to fix it when it bugs only lets me
   -- click their name platers"). Clicks on the world stop when an invisible frame with the mouse on lies over it
   -- (nameplates sit higher, so they still work). Point at the ground and type /pfclick: it names the frame under the
   -- mouse (GetMouseFocus) and its parents, and /pfclick fix hides it (or takes its mouse off) - no relog needed.
   -- /pfclick world: also gives the world its own mouse-down / up back if they are missing.
-  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r: " .. t) end
+  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. t) end
   local function Name(f)
     if not f then return "nothing" end
     local n = f.GetName and f:GetName()
@@ -31,7 +31,7 @@ pfUI:RegisterModule("clickcheck", "vanilla:tbc", function ()
       return
     end
     if not f or f == _G.WorldFrame then
-      Say("the mouse is on the world itself - nothing is in the way. (Point at the ground where clicks fail, then type /pfclick.)")
+      Say("the mouse is on the world itself - nothing is in the way. (Point at the ground where clicks fail, then type /upsiclick.)")
       return
     end
     if msg == "fix" then
@@ -42,6 +42,6 @@ pfUI:RegisterModule("clickcheck", "vanilla:tbc", function ()
       Say("took the mouse off " .. was .. ". Clicks on the world should work now - please send this line to bdot89 so it gets fixed for good.")
       return
     end
-    Say("the mouse is on: " .. Chain(f) .. ". If that is not something you can see, type |cffffd24d/pfclick fix|r.")
+    Say("the mouse is on: " .. Chain(f) .. ". If that is not something you can see, type |cffffd24d/upsiclick fix|r.")
   end
 end)

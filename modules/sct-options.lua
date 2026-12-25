@@ -1,4 +1,4 @@
-pfUI:RegisterModule("sct-options", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("sct-options", "vanilla", function ()
 -- pfUI Octo :: combat text options
 -- OctoBG's combat text pages (its SCTOptions.lua, the user's own addon) as
 -- they were in OctoBG, in pfUI's window: basics, the five scroll areas,
@@ -80,7 +80,7 @@ end
 
 -- The master switch on every combat text page: off hands the game's own numbers back.
 local MASTER = { function() return B.db.sct.enabled and not B.db.sct.testOnly end, function(v) CT:SetEnabled(v) end,
-                 "Combat text on or off. Off: pfUI shows none, and the game's own numbers are as they were before. Same on every combat text page." }
+                 "Combat text on or off. Off: UpsiUI shows none, and the game's own numbers are as they were before. Same on every combat text page." }
 
 -- (16 Nov 2026, user: "it should be clear if we have name plate or scrolling enabled or a mixture ... the settings
 -- together and easy to see") Where text goes is each message's own setting (Messages page); these read it back as
@@ -561,7 +561,7 @@ end
 -- overlaps, crits a little bigger with a short pop, no flashes, small messages.
 -- 8th field = what a look sets besides (crit look, area / plate extras); looks without one get BASE_LOOK's.
 local WEST = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true, esMX = true, itIT = true, ptBR = true }
-local CLEANFONT = WEST[GetLocale and GetLocale() or "enUS"] and "Interface\\AddOns\\" .. (pfUI.name or "pfUI") .. "\\fonts\\Expressway.ttf"
+local CLEANFONT = WEST[GetLocale and GetLocale() or "enUS"] and pfUI_DIR .. "fonts\\Expressway.ttf"
   or "Fonts\\FRIZQT__.TTF"
 local BASE_LOOK = { spellNames = true, critScale = 1.5, noteCrit = 1.25, note = 22, plateCrit = 1.6,
   critLook = { font = "", outline = "THICKOUTLINE", tint = false, glow = true, glowSize = 1, mark = "none", hold = 1.25, numberOnly = false } }
@@ -737,7 +737,7 @@ function CT.NeedsNampower()
   -- (14 Dec 2026) ClassicAPI's combat log feeds it too (sct-events.lua, as MSBT's ClassicAPI Edition does)
   if type(rawget(_G, "CombatLogGetCurrentEventInfo")) == "function" then return "" end
   return "|cffff6a55nampower is not installed|r - your hits, heals and misses come from it, so only Test, messages and "
-    .. "alerts show. Install it with the pfUI Octo DLL installer (or the Octo Installer), then restart the game."
+    .. "alerts show. Install it with the UpsiUI DLL installer (or the Octo Installer), then restart the game."
 end
 
 BUILD.ctgeneral = function(p)
@@ -772,6 +772,9 @@ BUILD.ctgeneral = function(p)
   Drop(p, "Outline", "A dark edge around the letters makes them easier to read.", CT.OUTLINES, DB, "outline")
   Sld(p, "Text size", "Every combat text this much bigger or smaller.", 0.5, 2, 0.05, DB, "scale", nil, Pct)
   Sld(p, "Speed", "How fast all texts move: below 1 they stay longer, above 1 they pass quicker.", 0.5, 2, 0.05, DB, "speed", nil, Times)
+  Sld(p, "Delay my hits", "Your damage, misses and heals show this much later, so the number lands with the swing instead of "
+    .. "before it. 0 = at once. Damage over time is never held back.", 0, 1, 0.05, DB, "hitDelay", nil,
+    function(v) return (v == 0) and "at once" or string.format("%.2f s", v) end)
   Sld(p, "Fade out over", "The last part of a text's time it fades away in.", 0.05, 0.9, 0.05, DB, "fade", nil, Pct)
   Sld(p, "Most on screen", "When more texts than this are showing, the oldest goes first.", 10, 150, 5, DB, "maxLive")
   Chk(p, "Shadow", "A soft shadow behind the letters.", DB, "shadow")
@@ -949,7 +952,7 @@ BUILD.ctplates = function(p)
     about = "The damage you deal rises from the enemy you hit (every enemy, not just your target), the damage you take "
       .. "from whoever hit you. Your damage starts that way; any message can (Messages page).\n\nA plate has to be on "
       .. "screen: enemy nameplates on (V), within nameplate range. With no plate the text goes "
-      .. "to the fallback area. Works with pfUI's nameplates.\n\nTeammates: the damage your party deals rises from the "
+      .. "to the fallback area. Works with UpsiUI's nameplates.\n\nTeammates: the damage your party deals rises from the "
       .. "plate of whoever they hit - smaller, in their class colour, in a column beside your own numbers. Your own "
       .. "damage is never shown twice, and teammates' text never goes to the screen areas." })
   -- (27 Nov 2026, tuki: "test" showed text on plates, real hits nothing) your hits come only from nampower's events
@@ -1242,7 +1245,7 @@ local function SoundCards(p)
   Drop(p, "Huge crit sound", "Plays on crits at least as big as the number beside it (instead of the crit sound).", CT.SOUNDS, DB, "hugeCritKey", PlaySnd)
   Sld(p, "...for huge crits from", "0 = off. Wins over the crit sound.", 0, 20000, 100, DB, "hugeCrit")
   W.Card(p, "Your own sounds", { folded = true, text = "Use up to four sound files of your own (see the tooltip on this bar for where to put them).",
-    tip = "Put .wav or .mp3 files in Interface\\AddOns\\pfUI\\img\\sct\\sounds\\custom\\ and type their names here "
+    tip = "Put .wav or .mp3 files in Interface\\AddOns\\UpsiUI (or pfUI)\\img\\sct\\sounds\\custom\\ and type their names here "
       .. "(finishhim.mp3). New files are read when the game starts, not on /reload." })
   for i = 1, 4 do
     local n = i
@@ -1592,7 +1595,7 @@ if not (IsAddOnLoaded("sct") or IsAddOnLoaded("SCT")) then
     verb = verb and string.lower(verb)
     if (verb == "hide" or verb == "show") and spell and spell ~= "" then
       CT.EV.ListSet("hideSpells", spell, verb == "hide")
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r combat text: " .. spell .. (verb == "hide" and " hidden." or " shown again."))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r combat text: " .. spell .. (verb == "hide" and " hidden." or " shown again."))
       return
     end
     if rest == "on" or rest == "off" then

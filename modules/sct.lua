@@ -1,4 +1,4 @@
-pfUI:RegisterModule("sct", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("sct", "vanilla", function ()
   -- pfUI Octo combat text: start-up and the "Combat Text" options pages.
   -- The engine is sct-engine.lua / sct-events.lua (moved from OctoBG) on the
   -- stand-in core sct-core.lua. Settings: pfUI_config.sct, real Lua values
@@ -37,6 +37,7 @@ pfUI:RegisterModule("sct", "vanilla", function ()
   -- (a test was still running at logout)
   if pfUI_config.sct.testOnly then pfUI_config.sct.enabled, pfUI_config.sct.testOnly = false, nil end
   B.db = { sct = pfUI_config.sct, pos = {}, locked = true }
+  B.live = true -- (24 Dec 2026: this part is on. The options pages make B.db too, and that alone started the whole engine)
 
   -- OctoBG's combat text settings, copied once. OctoBG may load after pfUI
   -- (seen in game 19 Oct: its saved settings were not there yet at pfUI's
@@ -82,7 +83,7 @@ pfUI:RegisterModule("sct", "vanilla", function ()
       B:Fire("OBG_INIT")
       if pfUI_config.sct.fromOctoBG and not pfUI_config.sct.toldMoved then
         pfUI_config.sct.toldMoved = true
-        B:Print("your OctoBG combat text settings were copied here - OctoBG now hands its combat text to pfUI. Options: /pfui, Combat Text.")
+        B:Print("your OctoBG combat text settings were copied here - OctoBG now hands its combat text to UpsiUI. Options: /upsiui, Combat Text.")
       end
     else
       B:Fire("OBG_ZONE")
@@ -117,7 +118,7 @@ pfUI:RegisterModule("sct", "vanilla", function ()
       elseif sub == "on" then CT:SetEnabled(true)
       elseif sub == "off" then CT:SetEnabled(false)
       elseif sub == "status" then pfUI.sct.Status()
-      else B:Print("/pfui sct test | on | off | status") end
+      else B:Print("/upsiui sct test | on | off | status") end
       return
     end
     slash(msg, box)

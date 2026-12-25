@@ -1,4 +1,4 @@
-pfUI:RegisterModule("talentplan", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("talentplan", "vanilla", function ()
   -- pfUI Octo :: talent planner, part of the talent spec changer (gear-specs.lua).
   -- (4 Dec 2026, Lo5t1ncyb3r on Discord: "a talent system. you can preplan it out and have it auto select the
   -- talents in your build and also ... copy and paste from the octowow talent build site", idea from
@@ -33,7 +33,7 @@ pfUI:RegisterModule("talentplan", "vanilla", function ()
   local WAIT = 4         -- seconds a learned point may take to show
   local ASKOVER = 5      -- more free points than this: ask first (C.gear.planask)
 
-  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r talents: " .. msg) end
+  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r talents: " .. msg) end
   TP.Say = Say
   local function Cfg() return C.gear or {} end
 

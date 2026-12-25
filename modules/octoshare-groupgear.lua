@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octoshare-groupgear", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octoshare-groupgear", "vanilla", function ()
   -- pfUI Octo :: other players' gear for the realm Armory (29 Nov 2026, user: "lets go" on the OctoWoW-Boards design).
   -- Two sources, nothing else:
   --   1 PIGGYBACK  you open an Inspect window yourself: once its items have loaded, that player's gear is noted.
@@ -259,8 +259,12 @@ pfUI:RegisterModule("octoshare-groupgear", "vanilla", function ()
   f:RegisterEvent("CHAT_MSG_SYSTEM")
   f:RegisterEvent("CHAT_MSG_ADDON")
   f:SetScript("OnEvent", function()
-    if event == "PLAYER_ENTERING_WORLD" then G.settleUntil = (GetTime and GetTime() or 0) + G.SETTLE
-    elseif event == "CHAT_MSG_SYSTEM" then G.System(arg1)
+    if event == "PLAYER_ENTERING_WORLD" then
+      -- (who was taken on another day no longer matters: they piled up in the saved file)
+      local claims, today = G.DB().claims, G.Today()
+      for name, day in pairs(claims) do if day ~= today then claims[name] = nil end end
+      G.settleUntil = (GetTime and GetTime() or 0) + G.SETTLE
+    elseif event == "CHAT_MSG_SYSTEM" then if G.On() then G.System(arg1) end
     elseif event == "CHAT_MSG_ADDON" then G.Heard(arg1, arg2, arg4) end
   end)
   pfUI.api.libclient.Every(f, .2, function()

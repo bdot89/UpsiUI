@@ -1,4 +1,4 @@
--- Compatibility layer to use castbars provided by SuperWoW:
+if UpsiUI_Skip then return end -- Compatibility layer to use castbars provided by SuperWoW:
 -- https://github.com/balakethelock/SuperWoW
 
 pfUI:RegisterModule("superwow", "vanilla", function ()
@@ -124,6 +124,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     druidmana:RegisterEvent("UNIT_MAXMANA")
     druidmana:RegisterEvent("UNIT_DISPLAYPOWER")
     druidmana:SetScript("OnEvent", function()
+      if arg1 and arg1 ~= "player" then return end -- (everybody's mana comes here)
       if UnitPowerType("player") == 0 then
         this:Hide()
         return
@@ -244,6 +245,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     local unit = UnitName(target)
     local unitlevel = UnitLevel(target)
     local effect, rank = SpellInfo(spell)
+    if not effect or not L["debuffs"][effect] then return end
     local duration = libdebuff:GetDuration(effect, rank)
     local caster = "player"
 
@@ -252,6 +254,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
   end)
 
   -- Enhance libcast with SuperWoW data
+  local casters = 0
   local supercast = CreateFrame("Frame")
   supercast:RegisterEvent("UNIT_CASTEVENT")
 
@@ -321,7 +324,18 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
       end
 
       -- add cast action to the database
-      if not libcast.db[guid] then libcast.db[guid] = {} end
+      if not libcast.db[guid] then
+        libcast.db[guid] = {}
+        -- (24 Dec 2026) one table for every caster ever seen stayed for good: now and then the finished ones go
+        casters = casters + 1
+        if casters > 100 then
+          casters = 0
+          local now = GetTime()
+          for g, d in pairs(libcast.db) do
+            if g ~= guid and string.sub(g, 1, 2) == "0x" and (not d.cast or (d.start or 0) + (d.casttime or 0) / 1000 < now) then libcast.db[g] = nil end
+          end
+        end
+      end
       libcast.db[guid].cast = spell
       libcast.db[guid].rank = nil
       libcast.db[guid].start = GetTime()
@@ -335,14 +349,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
       local guid = arg1
 
       -- delete all cast entries of guid
-      if libcast.db[guid] then
-        libcast.db[guid].cast = nil
-        libcast.db[guid].rank = nil
-        libcast.db[guid].start = nil
-        libcast.db[guid].casttime = nil
-        libcast.db[guid].icon = nil
-        libcast.db[guid].channel = nil
-      end
+      libcast.db[guid] = nil
     end
   end)
 end)

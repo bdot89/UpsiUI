@@ -1,4 +1,4 @@
-pfUI:RegisterModule("chat-raid", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("chat-raid", "vanilla:tbc", function ()
   -- pfUI Octo :: raid chat window (20 Nov 2026, user: "a raid chat window that enables when you enter a raid. This
   -- will show all info that is important ... it stops any other spam channels ... Shows Taunts, Overaggros, Healer %
   -- of mana on the raid after combat drop, Loot that is linked from the masterlooter (works as normal can click item
@@ -431,6 +431,8 @@ pfUI:RegisterModule("chat-raid", "vanilla:tbc", function ()
             done[key] = true
             RC.Seen(key, UnitName(u), UnitName(u .. "target"), now)
           end
+        elseif uid then
+          done[uid] = true
         end
       end
     end
@@ -604,7 +606,7 @@ pfUI:RegisterModule("chat-raid", "vanilla:tbc", function ()
     elseif msg == "hide" then RC.Hide()
     elseif msg == "clear" then RC.Clear()
     elseif msg == "quiet" then S().quietch = On("quietch") and "0" or "1" RC.ApplyQuiet() RC.Paint()
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: quiet chat in raids " .. (On("quietch") and "on" or "off"))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: quiet chat in raids " .. (On("quietch") and "on" or "off"))
     elseif F and F:IsShown() then RC.Hide()
     else RC.Open() end
   end

@@ -1,4 +1,4 @@
--- pfUI Octo: after the built-in SuperCleveRoidMacros has loaded (last in scrm.xml; written by hand, kept by
+if UpsiUI_Skip then return end -- pfUI Octo: after the built-in SuperCleveRoidMacros has loaded (last in scrm.xml; written by hand, kept by
 -- tools\Sync-SCRM.ps1). (20 Nov 2026, STAB: "scrm\Core.lua:5312: attempt to call field 'IndexActionSlot' (a nil value)"
 -- over and over: in his client one of its files stopped part way while loading, so every action bar change errored.)
 -- If a part it cannot run without is missing, it is switched off - no error flood - and one chat line at login says
@@ -64,9 +64,9 @@ if pfUIOctoSCRMBroken then
   f:RegisterEvent("PLAYER_LOGIN")
   f:SetScript("OnEvent", function()
     this:UnregisterAllEvents()
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: the built-in SuperCleveRoidMacros did not load fully, so it is off "
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: the built-in SuperCleveRoidMacros did not load fully, so it is off "
       .. "for now (missing " .. tostring(what) .. "). First error while loading: " .. tostring(first or pfUIOctoSCRMLoadErr or "none seen")
-      .. ". Please send this line to the pfUI Octo Discord.")
+      .. ". Please send this line to the UpsiUI Discord.")
   end)
 end
 -- (5 Dec 2026, user: "add on off toggles to SCRM") switched off in the options sidebar (C.disabled.scrm = "1"): pfUI's
@@ -76,7 +76,7 @@ if not pfUIOctoSCRMBroken and type(CreateFrame) == "function" then
   local off = CreateFrame("Frame")
   off:RegisterEvent("ADDON_LOADED")
   off:SetScript("OnEvent", function()
-    if arg1 ~= "pfUI" then return end
+    if arg1 ~= UpsiUI_Folder then return end
     this:UnregisterAllEvents()
     local cfg = rawget(_G, "pfUI_config")
     if type(cfg) == "table" and type(cfg.disabled) == "table" and cfg.disabled.scrm == "1" then

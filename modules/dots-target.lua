@@ -1,4 +1,4 @@
-pfUI:RegisterModule("dots-target", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("dots-target", "vanilla", function ()
   -- pfUI Octo :: OctoDoTs > Target bar (18 Nov 2026; user: "A druid friend wants to be able to track bleeds and his dots on
   -- his target ... a simple bar that is movable ... just be spell icons ... He can choose what he wants to track what
   -- debuffs etc and what to ignore easily with icons in a UI bar add this into a menu in Octo Dots at the top").
@@ -465,7 +465,7 @@ pfUI:RegisterModule("dots-target", "vanilla", function ()
       if arg1 == "target" or (arg1 and arg1 == u.guid) then readAt = 0 end
     elseif event == "UNIT_CASTEVENT" then
       -- (a renewed DoT changes no aura; it is on the target a moment after the cast)
-      if arg3 == "CAST" and arg1 == D.Me() then readAt = math.min(readAt, GetTime() + .15) end
+      if arg3 == "CAST" and this:IsShown() and arg1 == D.Me() then readAt = math.min(readAt, GetTime() + .15) end
     else
       next, readAt = 0, 0
       if On("tb_on") then this:Show() end

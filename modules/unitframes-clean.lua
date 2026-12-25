@@ -1,4 +1,4 @@
-pfUI:RegisterModule("unitframes-clean", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("unitframes-clean", "vanilla:tbc", function ()
   -- pfUI Octo :: clean unit frame looks (user, 10 Dec 2026: "HIGH QUALITY normal frames no special colours just clean
   -- frames we can choose look at evlui ellesmere every addon out there ... with an optional player portrait").
   -- Ideas only, measured from ElvUI's defaults (1 px lines, inset power), Shadowed Unit Frames (one dark plate),
@@ -11,7 +11,7 @@ pfUI:RegisterModule("unitframes-clean", "vanilla:tbc", function ()
   local CL = {}
   pfUI.ufClean = CL
 
-  local IMG = "Interface\\AddOns\\pfUI\\img\\"
+  local IMG = pfUI_DIR .. "img\\"
   local WHITE = "Interface\\Buttons\\WHITE8X8"
   local ROUND, SHADOW, CORNER = IMG .. "bars\\clean-round", IMG .. "bars\\clean-shadow", IMG .. "bars\\clean-corner"
 
@@ -19,7 +19,7 @@ pfUI:RegisterModule("unitframes-clean", "vanilla:tbc", function ()
   -- power(height set, frame height) = the power bar's height here
   local function Own(ph) return ph end
   CL.STYLES = {
-    { key = "", label = "Standard", look = "pfUI Octo's own frame: the bars at the sizes you set, one thin line round each.",
+    { key = "", label = "Standard", look = "UpsiUI's own frame: the bars at the sizes you set, one thin line round each.",
       bar = IMG .. "bar_elvui" },
     { key = "split", label = "Split", look = "Two separate bars with a thin black line round each and a little air between them.",
       bar = IMG .. "bar_elvui", line = 1, gap = 4, pgap = 4, power = Own },

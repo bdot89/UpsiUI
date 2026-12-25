@@ -1,4 +1,4 @@
-pfUI:RegisterModule("combo", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("combo", "vanilla", function ()
   -- pfUI Octo :: combo points (24 Nov 2026; user: "more options for combo points ... art work and ideas ... easy to find and
   -- edit make them amazing and the best they have ever been"). Ideas from NugComboBar (a movable bar of points, fading
   -- when empty) and ComboPointsRedux (colours by count, a big number) - feature lists only, our own code and art
@@ -26,7 +26,7 @@ pfUI:RegisterModule("combo", "vanilla", function ()
     { "drop", "Blood drops", "cp-drop" }, { "flame", "Flames", "cp-flame" }, { "blade", "Blades", "cp-blade" },
     { "rune", "Runes", "cp-rune" }, { "crescent", "Crescents", "cp-crescent" }, { "skull", "Skulls", "cp-skull" },
     { "chevron", "Chevrons", "cp-chevron" }, { "heart", "Hearts", "cp-heart" }, { "shard", "Shards", "cp-shard" },
-    { "segments", "Bar segments" }, { "numbers", "Big number" }, { "pfui", "pfUI's small squares" },
+    { "segments", "Bar segments" }, { "numbers", "Big number" }, { "pfui", "UpsiUI's small squares" },
   }
   CB.ART = {}
   for _, s in ipairs(CB.STYLES) do if s[3] then CB.ART[s[1]] = s[3] end end
@@ -247,10 +247,6 @@ pfUI:RegisterModule("combo", "vanilla", function ()
   -- ---------------------------------------------------------------- on the plate (replaces plates.lua's)
 
   function P.Combo(plate, o, n)
-    if not o.cp then
-      CB.Build(plate, o, plate.health:GetFrameLevel() + 3)
-      for i = 1, 5 do P.Hot(plate.parent, o.cp[i], "combo", 34) end
-    end
     local s = S()
     local style = s.cpstyle or "orbs"
     local on = C.nameplates.cpdisplay == "1" and style ~= "pfui" and s.enable == "1" and s.cpplate ~= "0"
@@ -258,6 +254,12 @@ pfUI:RegisterModule("combo", "vanilla", function ()
       if plate.combopoints[1]:IsShown() then for i = 1, 5 do plate.combopoints[i]:Hide() end end
     end
     n = on and n or 0
+    if not o.cp then
+      -- (24 Dec 2026: seven pieces on every nameplate of every class, never shown) made when there is a point to show
+      if not on or (n == 0 and (s.cpempty ~= "1" or style == "numbers")) then return end
+      CB.Build(plate, o, plate.health:GetFrameLevel() + 3)
+      for i = 1, 5 do P.Hot(plate.parent, o.cp[i], "combo", 34) end
+    end
     local now = GetTime()
     Track(o, n or 0, now)
     o.cpn = n or 0

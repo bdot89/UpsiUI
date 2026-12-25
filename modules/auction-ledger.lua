@@ -1,4 +1,4 @@
-pfUI:RegisterModule("auction-ledger", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("auction-ledger", "vanilla", function ()
   -- pfUI Octo :: auction house, phase 3 (16 Nov 2026; Bread on Discord: "Will it have a ledger for
   -- real-time sales", with a link to Midas; user: "build the best AH addon ever"). Midas (Rebo) is
   -- MIT; it targets the Classic Era client, so this is written for 1.12 from its feature list:
@@ -102,7 +102,7 @@ pfUI:RegisterModule("auction-ledger", "vanilla", function ()
   function L.Toast(text, sound)
     if S().salealert == "0" then return end
     if UIErrorsFrame then UIErrorsFrame:AddMessage(text, 1, .82, .1, 1, 5) end
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r auctions: " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r auctions: " .. text)
     if sound and S().salesound ~= "0" and PlaySound then PlaySound("LOOTWINDOWCOINSOUND") end
   end
   -- a system line: returns the kind it was, or nil

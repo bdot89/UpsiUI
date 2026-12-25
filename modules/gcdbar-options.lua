@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gcdbar-options", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gcdbar-options", "vanilla:tbc", function ()
   -- pfUI Octo :: the GCD bar page (5 Dec 2026, modules/gcdbar.lua), a tab beside the swing bars (Swing Timer > GCD bar),
   -- with a live preview. /pfgcd opens it.
   local OU = pfUI.octoui
@@ -33,7 +33,7 @@ pfUI:RegisterModule("gcdbar-options", "vanilla:tbc", function ()
       local _, _, k, l = string.find(e, "^(.-):(.*)$")
       if k then table.insert(out, { key = k, label = l, texture = k }) end
     end
-    if table.getn(out) == 0 then table.insert(out, { key = "Interface\\AddOns\\pfUI\\img\\bar", label = "pfUI" }) end
+    if table.getn(out) == 0 then table.insert(out, { key = pfUI_DIR .. "img\\bar", label = "UpsiUI" }) end
     return out
   end
   local SOURCE = {
@@ -54,8 +54,8 @@ pfUI:RegisterModule("gcdbar-options", "vanilla:tbc", function ()
     W.Heading(p, "GCD bar", { on = O.KeySwitch(G, "enable", "The GCD bar on or off.", Up),
       about = "A bar for the global cooldown: the 1.5 seconds (1 second for rogues and cat form) after a spell when "
         .. "your other spells wait. Watch it to press the next spell the moment it is ready. It reads the global "
-        .. "cooldown from nampower or ClassicAPI when you have them (exact), else from your spellbook. /pfgcd opens "
-        .. "this page; /pfgcd on or off switches it." })
+        .. "cooldown from nampower or ClassicAPI when you have them (exact), else from your spellbook. /upsigcd opens "
+        .. "this page; /upsigcd on or off switches it." })
 
     W.Pin(p, "Preview", "The bar with your settings, running a global cooldown again and again.", function(pp)
       local box = W.Box(pp, 110)
@@ -111,7 +111,7 @@ pfUI:RegisterModule("gcdbar-options", "vanilla:tbc", function ()
     Drop(p, "Bar colour", nil, { { key = "class", label = "Class colour" }, { key = "custom", label = "My own colour" } }, "colormode")
     Color(p, "Own colour", "Used with \"My own colour\". Its see-through-ness counts for the class colour too.", "color")
     Color(p, "Background", nil, "bg")
-    Chk(p, "Border", "pfUI's thin border round the bar.", "border")
+    Chk(p, "Border", "UpsiUI's thin border round the bar.", "border")
     Chk(p, "Spark", "A bright line at the bar's moving edge.", "spark")
     Color(p, "Spark colour", nil, "sparkcolor")
     Sld(p, "See-through", nil, .1, 1, .05, "alpha", Pct)

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gear-slots", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gear-slots", "vanilla", function ()
   -- pfUI Octo :: quick-access slot buttons (24 Oct 2026, gear phase 2; ItemRack's
   -- feature list read, nothing copied). One movable bar of the equipment slots
   -- picked (C.gear.slotlist "16,17,18": on the Slot buttons page, or Alt-click
@@ -213,7 +213,7 @@ pfUI:RegisterModule("gear-slots", "vanilla", function ()
         slot:SetScript("OnClick", function()
           if IsAltKeyDown() and C.gear.altslots ~= "0" then
             local on = GR.ToggleSlot(inv)
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r gear: " .. GR.NAME[inv] .. (on and " is on your slot buttons." or " is off your slot buttons."))
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r gear: " .. GR.NAME[inv] .. (on and " is on your slot buttons." or " is off your slot buttons."))
             return
           end
           if orig then orig() end

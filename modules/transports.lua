@@ -1,4 +1,4 @@
-pfUI:RegisterModule("transports", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("transports", "vanilla", function ()
   -- pfUI Octo :: boats and zeppelins on the world map (15 Nov 2026; user:
   -- "live locations on our world map ... boats trams and zepplins").
   -- The client tells add-ons nothing about transports, so this works them out:
@@ -464,7 +464,10 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     return "P^" .. id .. "^" .. (e.period and string.format("%.1f", e.period) or "0")
       .. "^" .. (w[1] and table.concat(w, ",") or "-")
   end
+  -- (24 Dec 2026: "Transport times" on the Data sharing page could not be switched off)
+  function TR.Shares() return not C.transports or C.transports.share ~= "0" end
   function TR.Tell(id)
+    if not TR.Shares() then return end
     local m = TR.Message(id)
     if m and table.getn(out) < 40 then table.insert(out, m) end
     local p = TR.PeriodMessage(id)
@@ -640,7 +643,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     menu:SetPoint("TOPLEFT", pin, "BOTTOMRIGHT", 0, 0)
     if menu:IsShown() then menu:Hide() else menu:Show() end
   end
-  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI|r " .. text) end
+  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r " .. text) end
   function TR.SayMark(r, d, kind, learnt)
     local st = r.stops[d]
     local text = (kind == "leave" and "left " or "arrived at ") .. st.dock .. " - timer set."
@@ -679,7 +682,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     local b = CreateFrame("Button", nil, layer)
     -- a dark disc, a ring in the route's colour, the white picture on top:
     -- reads on any map colour (the first tinted pictures vanished on Durotar)
-    local IMG = "Interface\\AddOns\\pfUI\\img\\transports\\"
+    local IMG = pfUI_DIR .. "img\\transports\\"
     b.badge = b:CreateTexture(nil, "BACKGROUND")
     b.badge:SetTexture(IMG .. "badge")
     b.badge:SetAllPoints(b)
@@ -728,7 +731,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
           b:ClearAllPoints()
           b:SetPoint("CENTER", layer, "TOPLEFT", u * w, -v * h)
           b:SetWidth(size) b:SetHeight(size)
-          b.tex:SetTexture("Interface\\AddOns\\pfUI\\img\\transports\\" .. r.kind)
+          b.tex:SetTexture(pfUI_DIR .. "img\\transports\\" .. r.kind)
           -- the pictures face left; a route heading east (world y falling) flips them
           if dir and dir < 0 then b.tex:SetTexCoord(1, 0, 0, 1) else b.tex:SetTexCoord(0, 1, 0, 1) end
           b:Paint(r.color)
@@ -746,7 +749,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
           b:ClearAllPoints()
           b:SetPoint("CENTER", layer, "TOPLEFT", u * w, -v * h)
           b:SetWidth(size) b:SetHeight(size)
-          b.tex:SetTexture("Interface\\AddOns\\pfUI\\img\\transports\\tram")
+          b.tex:SetTexture(pfUI_DIR .. "img\\transports\\tram")
           b.tex:SetTexCoord(0, 1, 0, 1)
           b:Paint(A)
           b:SetAlpha(TR.TramNext(city) and 1 or .7)
@@ -902,6 +905,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     if text then TR.tramText:SetText(text) TR.tramText:Show() else TR.tramText:Hide() end
   end
   function TR.TellTram(city)
+    if not TR.Shares() then return end
     local wait, gap, e = TR.TramNext(city)
     if not wait or e.from or table.getn(out) >= 40 then return end
     table.insert(out, "T^" .. city .. "^" .. math.floor(time() - e.dep) .. "^" .. string.format("%.1f", gap))
@@ -915,7 +919,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
   f:SetScript("OnEvent", function()
     if event == "CHAT_MSG_ADDON" then
       if arg1 == TR.PREFIX then TR.Receive(arg2, arg4) TR.Wake() end
-    elseif not TR.asked then
+    elseif not TR.asked and TR.On() then
       TR.asked = true
       table.insert(out, "Q")
       TR.Wake()
@@ -1005,13 +1009,13 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     local out2 = DEFAULT_CHAT_FRAME
     if (msg == "off" or msg == "on") and C.appearance.worldmap then
       C.appearance.worldmap.transports = msg == "on" and "1" or "0"
-      out2:AddMessage("|cff33ffccpfUI|r boats and zeppelins on the map: " .. msg)
+      out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r boats and zeppelins on the map: " .. msg)
       return
     elseif msg == "probe" then
       -- which transport objects the client sees now, and where
       local find, px, py = Finder(), Pos()
-      if not find then out2:AddMessage("|cff33ffccpfUI|r probe needs ClassicAPI.") return end
-      out2:AddMessage("|cff33ffccpfUI|r you at " .. tostring(px) .. ", " .. tostring(py))
+      if not find then out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r probe needs ClassicAPI.") return end
+      out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r you at " .. tostring(px) .. ", " .. tostring(py))
       for _, oid in ipairs(TR.OBJECTS) do
         local ok, a, b, c = pcall(find, oid)
         if ok and a then
@@ -1026,7 +1030,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
     elseif msg == "forget" then
       pfUI_cache.transports = {}
       TR.BuildAll()
-      out2:AddMessage("|cff33ffccpfUI|r transport sightings forgotten.")
+      out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r transport sightings forgotten.")
       return
     elseif msg == "arrived" or msg == "left" then
       -- the dock you stand at (nearest stop within 150 yd)
@@ -1045,7 +1049,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
         end
       end
       if not br then
-        out2:AddMessage("|cff33ffccpfUI|r no dock near you. Stand on the platform, or click the boat / zeppelin on the world map.")
+        out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r no dock near you. Stand on the platform, or click the boat / zeppelin on the world map.")
         return
       end
       local kind = msg == "left" and "leave" or "arrive"
@@ -1054,7 +1058,7 @@ pfUI:RegisterModule("transports", "vanilla", function ()
       TR.Tell(br.id)
       return
     end
-    out2:AddMessage("|cff33ffccpfUI|r transports (/transports on | off | forget | arrived | left):"
+    out2:AddMessage("|cff33b3ffUpsi|cffffffffUI|r transports (/transports on | off | forget | arrived | left):"
       .. (Finder() and "" or " |cffff9933ClassicAPI missing: they can only be guessed or shared.|r"))
     for id, r in pairs(TR.routes) do
       local lines = TR.Lines(r)

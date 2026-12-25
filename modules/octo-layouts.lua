@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octo-layouts", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octo-layouts", "vanilla", function ()
   -- pfUI Octo :: UI layouts (user, 24 Oct 2026: "setup different UIs for
   -- different things. RAID UI, NORMAL UI, PVPUI ... a toggle button on screen
   -- that you can quickly change between UIs, also could have it
@@ -19,7 +19,7 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
   L.ICON = { Normal = "Interface\\Icons\\INV_Misc_Map_01", Raid = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
              PvP = "Interface\\Icons\\INV_BannerPVP_02" }
 
-  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r layouts: " .. msg) end
+  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r layouts: " .. msg) end
   local function Copy(t)
     if type(t) ~= "table" then return t end
     local o = {}
@@ -652,11 +652,16 @@ pfUI:RegisterModule("octo-layouts", "vanilla", function ()
     pfUI_config.position = C.position
     -- (22 Dec 2026) settings a ready-made layout brought along that no other layout has go with it
     if pfUI.readylayouts and pfUI.readylayouts.TakeOut then pfUI.readylayouts.TakeOut(s.current) end
+    local left = s.current
     s.current = name
+    -- (25 Dec 2026) a layout made of the game's own frames brings them, and what you had picked yourself comes back after it
+    if pfUI.readylayouts and pfUI.readylayouts.Frames then pfUI.readylayouts.Frames(left, true) end
     -- every other setting of the layout (a layout saved before this has none:
     -- it takes the ones on now, and keeps them from here on)
     local needs = L.ApplyCfg(L.Cfg(s, target))
     Place()
+    if pfUI.blizz and pfUI.blizz.Settle then pfUI.blizz.Settle() end
+    if pfUI.readylayouts and pfUI.readylayouts.Tidy then pcall(pfUI.readylayouts.Tidy) end
     -- (the arrow's window as this layout had it: meters docked in it or not)
     if pfUI.panel and pfUI.panel.ArrowRefresh then pcall(pfUI.panel.ArrowRefresh) end
     if pfUI.meters and pfUI.meters.ShowAll then pfUI.meters.ShowAll(target.meters ~= "0") end

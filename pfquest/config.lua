@@ -244,6 +244,14 @@ pfQuestConfig:SetScript("OnMouseUp", function()
 end)
 
 pfQuestConfig:SetScript("OnShow", function()
+  -- (24 Dec 2026) the settings are drawn when the window opens for the first time; they were drawn three times at
+  -- every login, and the frames of the first two rounds can never be given back
+  if not this.built then
+    this.built = true
+    this:CreateConfigEntries(pfQuest_defconfig)
+    this:SetScale(math.min(1.0, 0.6 / UIParent:GetEffectiveScale()))
+    if this.InstallResize then this.InstallResize() end
+  end
   this:UpdateConfigEntries()
   if pfQuestChangelog then pfQuestChangelog:UpdateButton() end
 end)
@@ -255,7 +263,7 @@ table.insert(UISpecialFrames, "pfQuestConfig")
 
 -- detect current addon path
 -- pfUI Octo: built into pfUI
-pfQuestConfig.path = "Interface\\AddOns\\pfUI\\pfquest"
+pfQuestConfig.path = pfUI_DIR .. "pfquest"
 pfQuestConfig.version = tostring(pfQuestOctoMeta("pfQuest", "Version") or "0")
 local tocs = {}
 for _, name in pairs(tocs) do
@@ -279,7 +287,7 @@ pfQuestConfig.title:SetFontObject(GameFontWhite)
 pfQuestConfig.title:SetPoint("TOP", pfQuestConfig, "TOP", 0, -8)
 pfQuestConfig.title:SetJustifyH("LEFT")
 pfQuestConfig.title:SetFont(pfUI.font_default, 14)
-pfQuestConfig.title:SetText("|cff33ffccpf|rQuest " .. L["Config"])
+pfQuestConfig.title:SetText("|cff33b3ffUpsi|rQuest " .. L["Config"])
 
 pfQuestConfig.close = CreateFrame("Button", "pfQuestConfigClose", pfQuestConfig)
 pfQuestConfig.close:SetPoint("TOPRIGHT", -5, -5)
@@ -520,7 +528,7 @@ function pfQuestConfig:MigrateHistory()
   end
 
   if match == true then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffQuest|r: " .. L["Quest history migration completed."])
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffQuest|r: " .. L["Quest history migration completed."])
   end
 end
 
@@ -897,6 +905,7 @@ function pfQuestConfig:UpdateConfigEntries()
 end
 
 function pfQuestConfig:RebuildConfigUI()
+  if not self.built then return true end
   return self:CreateConfigEntries(pfQuest_defconfig)
 end
 
@@ -904,7 +913,7 @@ end
 -- This ensures LoadConfig, MigrateHistory, CreateConfigEntries exist when called
 pfQuestConfig:RegisterEvent("ADDON_LOADED")
 pfQuestConfig:SetScript("OnEvent", function()
-  if arg1 == "pfQuest" or arg1 == "pfQuest-tbc" or arg1 == "pfQuest-wotlk" or arg1 == "pfUI" then
+  if arg1 == "pfQuest" or arg1 == "pfQuest-tbc" or arg1 == "pfQuest-wotlk" or arg1 == UpsiUI_Folder then
     pfQuestConfig:LoadConfig()
     pfQuestConfig.loadedReloadSettings = {}
     for config in pairs(reloadSettings) do
@@ -912,7 +921,6 @@ pfQuestConfig:SetScript("OnEvent", function()
     end
     pfQuestConfig.reloadRequired = nil
     pfQuestConfig:MigrateHistory()
-    pfQuestConfig:CreateConfigEntries(pfQuest_defconfig)
 
     pfQuest_questcache = pfQuest_questcache or {}
     pfQuest_history = pfQuest_history or {}
@@ -999,7 +1007,7 @@ do -- welcome/init popup dialog
   pfQuestInit.title = pfQuestInit:CreateFontString("Status", "LOW", "GameFontWhite")
   pfQuestInit.title:SetPoint("TOP", pfQuestInit, "TOP", 0, -17)
   pfQuestInit.title:SetJustifyH("LEFT")
-  pfQuestInit.title:SetText(L["Please select your preferred |cff33ffccpf|cffffffffQuest|r mode:"])
+  pfQuestInit.title:SetText(L["Please select your preferred |cff33b3ffUpsi|cffffffffQuest|r mode:"])
 
   -- questing mode
   local buttons = {

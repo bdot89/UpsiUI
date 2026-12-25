@@ -1,4 +1,4 @@
-pfUI:RegisterModule("unitframes-blizz", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("unitframes-blizz", "vanilla:tbc", function ()
   -- pfUI Octo :: Blizzard's look on pfUI's own unit frames, and a stance /
   -- form icon at the end of the health bar (9 Nov 2026; Bread on Discord:
   -- "use the Blizzard unit frame but have the same customisation as pfUI",
@@ -225,23 +225,25 @@ pfUI:RegisterModule("unitframes-blizz", "vanilla:tbc", function ()
     { key = "left", label = "Left, outside" }, { key = "inright", label = "Right, inside the bar" },
     { key = "inleft", label = "Left, inside the bar" },
   }
+  function BZ.MakeStance(f)
+    if f.octoStance then return end
+    local s = CreateFrame("Frame", nil, f)
+    s.icon = s:CreateTexture(nil, "ARTWORK")
+    s.icon:SetAllPoints(s)
+    s.icon:SetTexCoord(.08, .92, .08, .92)
+    pfUI.api.CreateBackdrop(s, nil, true)
+    s:Hide()
+    f.octoStance = s
+  end
   function BZ.StanceConfigure(f)
     local c = f and f.config
     if not c or not f.hp then return end
     local s = f.octoStance
-    if not s then
-      s = CreateFrame("Frame", nil, f)
-      s.icon = s:CreateTexture(nil, "ARTWORK")
-      s.icon:SetAllPoints(s)
-      s.icon:SetTexCoord(.08, .92, .08, .92)
-      pfUI.api.CreateBackdrop(s, nil, true)
-      s:Hide()
-      f.octoStance = s
-    end
     if c.o_stance ~= "1" then
-      s:Hide()
+      if s then s:Hide() end
       return
     end
+    if not s then BZ.MakeStance(f) s = f.octoStance end
     s:SetFrameLevel((f.hp:GetFrameLevel() or 1) + 5)
     local size = tonumber(c.o_stancesize) or 0
     if size <= 0 then size = math.max(8, math.floor((f.hp:GetHeight() or 16) + .5)) end
@@ -354,9 +356,7 @@ pfUI:RegisterModule("unitframes-blizz", "vanilla:tbc", function ()
   libclient.Every(ticker, .25, function()
     for _, f in ipairs(pfUI.uf.frames or {}) do
       local c = f.config
-      if c and f:IsVisible() then
-        if f.octoStance and c.o_stance == "1" then BZ.StanceUpdate(f) end
-      end
+      if c and f.octoStance and c.o_stance == "1" and f:IsVisible() then BZ.StanceUpdate(f) end
     end
     BZ.GameStance()
   end)

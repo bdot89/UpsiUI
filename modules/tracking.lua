@@ -1,4 +1,4 @@
-pfUI:RegisterModule("tracking", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("tracking", "vanilla", function ()
   -- (5 Dec 2026) this is the only tracking button, also with weirdutils.dll: its button on the game's
   -- MiniMapTrackingFrame is kept hidden by weirdutils-tracking.lua (it never sat right on pfUI's map)
 
@@ -66,6 +66,8 @@ pfUI:RegisterModule("tracking", "vanilla", function ()
 
   pfUI.tracking.menu = CreateFrame("Frame", "pfUIDropDownMenuTracking", nil, "UIDropDownMenuTemplate")
 
+  local _, myClass = UnitClass("player")
+  local druid = myClass == "DRUID"
   pfUI.tracking:RegisterEvent("PLAYER_ENTERING_WORLD")
   pfUI.tracking:RegisterEvent("PLAYER_AURAS_CHANGED")
   pfUI.tracking:RegisterEvent("SPELLS_CHANGED")
@@ -75,7 +77,8 @@ pfUI:RegisterModule("tracking", "vanilla", function ()
       state.spells = {}
     end
 
-    this:RefreshSpells()
+    -- (your spells do not change with your buffs; only a druid's cat form does: 24 Dec 2026)
+    if event ~= "PLAYER_AURAS_CHANGED" or druid then this:RefreshSpells() end
     this:RefreshMenu()
   end)
 

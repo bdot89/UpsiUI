@@ -1,4 +1,4 @@
-pfUI:RegisterModule("home-options", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("home-options", "vanilla:tbc", function ()
   -- pfUI Octo :: the Home page (10 Dec 2026): what the Home button on the header bar opens, and the first page the
   -- window shows. Tiles to the things people look for most, and the Christmas lights. No sidebar row (O.TOPENTRY).
   local B = pfUI.octoui
@@ -30,7 +30,7 @@ pfUI:RegisterModule("home-options", "vanilla:tbc", function ()
         end
       end
       W.Card(p, "Quick setup", { icon = IC .. "INV_Misc_Gear_01",
-        tip = "Too much on screen? Pick how much of pfUI Octo you want. The core UI (frames, bars, chat, bags, map) always stays." })
+        tip = "Too much on screen? Pick how much of UpsiUI you want. The core UI (frames, bars, chat, bags, map) always stays." })
       W.Tiles(p, {
         { "Minimal", "Core UI only", IC .. "INV_Misc_Note_01", Pick("none", "Minimal"), "save" },
         { "Recommended", "Core + the useful few", IC .. "INV_Misc_Book_09", Pick("rec", "Recommended"), "save" },
@@ -58,7 +58,7 @@ pfUI:RegisterModule("home-options", "vanilla:tbc", function ()
             if P and P.CurrentLook and P.CurrentLook() == "plater" then P.ApplyPreset("pfui") end
             ReloadUI()
           end)
-        end, 190, "pfUI's own nameplates, bags, tooltips and windows, and every extra off, so your own Outfitter, aux and "
+        end, 190, "UpsiUI's own nameplates, bags, tooltips and windows, and every extra off, so your own Outfitter, aux and "
           .. "threat meter can do their jobs. Your layout stays." },
       })
     end
@@ -88,7 +88,7 @@ pfUI:RegisterModule("home-options", "vanilla:tbc", function ()
       { "Meters", "Damage and threat", IC .. "Ability_Marksmanship", Go("Meters"), "danger" },
     })
     if X then
-      W.Card(p, "Christmas lights", { icon = IC .. "INV_Misc_Gem_Variety_01", tip = "The lights round this window." })
+      W.Card(p, "Christmas lights", { icon = IC .. "INV_Misc_Gem_Variety_01", tip = "The lights round this window, with the Christmas skin." })
       W.Dropdown(p, "Twinkle", "How the lights round the window flash.", {
         { key = "slow", label = "Slow" }, { key = "faster", label = "Faster" }, { key = "steady", label = "Always lit" },
         { key = "off", label = "Off" },

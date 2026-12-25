@@ -20,7 +20,7 @@ versioncheck:RegisterEvent("PARTY_MEMBERS_CHANGED")
 versioncheck:RegisterEvent("PLAYER_ENTERING_WORLD")
 versioncheck:SetScript("OnEvent", function()
   if event == "ADDON_LOADED" then
-    if arg1 == "pfQuest" or arg1 == "pfQuest-tbc" or arg1 == "pfQuest-wotlk" or arg1 == "pfUI" then
+    if arg1 == "pfQuest" or arg1 == "pfQuest-tbc" or arg1 == "pfQuest-wotlk" or arg1 == UpsiUI_Folder then
       major, minor, fix = strsplit(".", tostring(pfQuestOctoMeta("pfQuest", "Version")))
       major = tonumber(major) or 0
       minor = tonumber(minor) or 0
@@ -62,7 +62,7 @@ versioncheck:SetScript("OnEvent", function()
   -- display available update
   if version and version > 0 and pfQuest_config.latest and pfQuest_config.latest > version and not displayed then
     DEFAULT_CHAT_FRAME:AddMessage(
-      pfQuest_Loc["|cff33ffccpf|rQuest: New version available! Download it from https://github.com/rivi-s/pfQuest"]
+      pfQuest_Loc["|cff33b3ffUpsi|rQuest: New version available! Download it from https://github.com/rivi-s/pfQuest"]
     )
     displayed = true
   end

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
   -- pfUI Octo :: the Christmas skin of the options window (10 Dec 2026, user's picture: "just add this as our main skin
   -- ... Make the xmas lights flash like xmas lights do slowly"). The only window skin; the earlier painted frames are in
   -- docs\parked\old-frames. Runs before octo-options.lua, which builds the window with these parts:
@@ -12,7 +12,7 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
   local W = B and B.W
   if not W then return end
   local K = W.C
-  local PATH = "Interface\\AddOns\\pfUI\\img\\xmas\\"
+  local PATH = pfUI_DIR .. "img\\xmas\\"
 
   -- (22 Dec 2026, user: "would being rectangle landscape fit our info in better ... as clean as" EllesmereUI's) The window
   -- is wide now: 1480 x 800, was 1080 x 895. The pictures stay as they are; X.PlaceArt cuts them up and only the plain
@@ -30,7 +30,7 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
     -- every skin that comes in gets the same (user, 12 Dec 2026: "this must work for all skins we now import")
     -- side: the picture has things of its own left of x 246 (the line beside the sidebar, the gift, the watch): not stretched
     xmas = { name = "Christmas", art = PATH, lights = true, layers = true, tone2 = 0, side = true },
-    octo = { name = "Octo", art = "Interface\\AddOns\\pfUI\\img\\octoskin\\", flat = true, layers = true, tone2 = -78, bgcolor = { .067, .1, .14 },
+    octo = { name = "Octo", art = pfUI_DIR .. "img\\octoskin\\", flat = true, layers = true, tone2 = -78, bgcolor = { .067, .1, .14 },
       palette = {
         bg = { .067, .1, .14 }, panel = { .075, .11, .14 }, card = { .085, .125, .155 }, head = { .12, .17, .2 },
         field = { .035, .06, .08 }, btn = { .13, .18, .21 }, line = { .34, .3, .22 }, lineHi = { .6, .49, .3 },
@@ -41,7 +41,7 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
   -- their own painted cog stays, the cog button sits on it (cog = its place on the picture)
   local function Skin(key, name, bg, pal)
     pal.bg = bg
-    X.SKINS[key] = { name = name, art = "Interface\\AddOns\\pfUI\\img\\skin-" .. key .. "\\", flat = true, layers = true, bgcolor = bg,
+    X.SKINS[key] = { name = name, art = pfUI_DIR .. "img\\skin-" .. key .. "\\", flat = true, layers = true, bgcolor = bg,
       cog = { 923, 113 }, palette = pal, buttonArt = true, page = true,
       -- (12 Dec 2026, user: "why have our clocks not gone into the artwork") the painted clock in the middle shows the
       -- server time and its face's hands turn (the painted hands are wiped by MakeOctoSkinArt.ps1); places on the picture
@@ -89,11 +89,25 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
     { "eRight", 974, 174, 1011, 940 }, { "eBottom", 14, 940, 1011, 1004 } }
   E_.clock = { cap = { 512.2, 115 }, time = { 512.2, 139 } }
   E_.scale = { 840, 114, 834, 131, 112 }
-  X.SKIN_ORDER = { "xmas", "octo", "cartoon", "gothic", "horde", "alliance", "steampunk", "error" }
+  -- (24 Dec 2026, user: "Could we also add this skin ... fitted to our rectangle") the UpsiUI picture. The octopus emblem is
+  -- a picture of its own over the frame (tools\MakeUpsiSkinArt.ps1): emblem = { middle x, middle y, size } on the picture,
+  -- so it stays sharp, keeps its colours under every colour profile and rises above the window.
+  Skin("upsi", "UpsiUI", { .045, .08, .115 }, {
+    panel = { .055, .095, .13 }, card = { .065, .11, .15 }, head = { .1, .155, .185 }, field = { .025, .045, .065 }, btn = { .08, .135, .18 },
+    line = { .34, .3, .22 }, lineHi = { .62, .5, .3 }, accent = { .92, .72, .36 }, label = { .86, .78, .6 }, title = { 1, .88, .62 } })
+  local U_ = X.SKINS.upsi
+  U_.cog, U_.clock, U_.buttonArt, U_.page = nil, nil, nil, nil
+  U_.cogAt, U_.close = { 949, 114 }, { 977, 94 }
+  -- (user: "center this the lines on the text at each side move the logo down") the points left and right of its name lie
+  -- on the window's top gold line (y 84); its top is no higher than the other skins' crests
+  U_.emblem = { 512.4, 87.1, 200 }
+  U_.drag = { { "top", 28, 82, 996, 174 }, { "crest", 416, 0, 608, 82 }, { "left", 28, 174, 50, 940 },
+    { "right", 974, 174, 996, 940 }, { "bottom", 28, 940, 996, 998 } }
+  X.SKIN_ORDER = { "upsi", "xmas", "octo", "cartoon", "gothic", "horde", "alliance", "steampunk", "error" }
   function X.Skin()
     local s = B and B.Store and B.Store().skin
     if s and X.SKINS[s] then return s end
-    return "xmas"
+    return "upsi" -- the standard one (24 Dec 2026; who had Christmas keeps it: pfUI.KeepSkin)
   end
   function X.Def() return X.SKINS[X.Skin()] end
   X.FS = 1080 / (X.R - X.L)
@@ -271,6 +285,13 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
     end
   end
 
+  -- where an unmoved window sits: with a big emblem a little under the screen's middle, so what rises above it and the
+  -- border below it have equal room
+  function X.Middle(f)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, X.Def().emblem and -math.floor((X.T - (1004 - X.B)) / 2 * FS + .5) or 0)
+  end
+
   function X.Frame(f)
     X.win = f
     local art = CreateFrame("Frame", nil, f)
@@ -358,9 +379,9 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
     b:SetFrameLevel(f:GetFrameLevel() + 20)
     b:SetWidth(24 * FS)
     b:SetHeight(24 * FS)
-    if X.Def().cog then X.At(b, X.Def().cog[1], X.Def().cog[2]) elseif X.Skin() == "octo" then X.Spot(b, 949 + X.EX, 114) else X.Spot(b, 951 + X.EX, 96) end
+    if X.Def().cog then X.At(b, X.Def().cog[1], X.Def().cog[2]) elseif X.Def().cogAt then X.Spot(b, X.Def().cogAt[1] + X.EX, X.Def().cogAt[2]) elseif X.Skin() == "octo" then X.Spot(b, 949 + X.EX, 114) else X.Spot(b, 951 + X.EX, 96) end
     local t = b:CreateTexture(nil, "ARTWORK")
-    t:SetTexture("Interface\\AddOns\\pfUI\\img\\octoskin\\cog")
+    t:SetTexture(pfUI_DIR .. "img\\octoskin\\cog")
     t:SetAllPoints(b)
     b.pic = t
     if X.Def().cog then t:Hide() end
@@ -451,7 +472,7 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
       b.label:SetAlpha(0)
       if not b.ghostHi then
         b.ghostHi = b:CreateTexture(nil, "HIGHLIGHT")
-        b.ghostHi:SetTexture("Interface\\AddOns\\pfUI\\img\\glow\\halo")
+        b.ghostHi:SetTexture(pfUI_DIR .. "img\\glow\\halo")
         b.ghostHi:SetBlendMode("ADD")
         b.ghostHi:SetVertexColor(1, .55, .2, .55)
         b.ghostHi:SetPoint("TOPLEFT", b, "TOPLEFT", -10, 10)
@@ -613,8 +634,8 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
   -- User: "the flames moving like real flames would amazing animation and the portal wisping and acting like a portal
   -- would add glows where needed". Pictures from tools\MakeErrorFx.ps1. Drawn only while the window shows (its OnUpdate
   -- runs on a frame inside the window), 30 times a second.
-  local FX = "Interface\\AddOns\\pfUI\\img\\skin-error\\"
-  local GLOW = "Interface\\AddOns\\pfUI\\img\\glow\\"
+  local FX = pfUI_DIR .. "img\\skin-error\\"
+  local GLOW = pfUI_DIR .. "img\\glow\\"
   -- base x, base y (the bottom of the fire), height
   local FIRES = { { 381.6, 57, 50 }, { 638.6, 57, 50 }, { 439.5, 135, 30 }, { 584.6, 135, 30 } }
   local PORTAL = { 513, 4, 104 }
@@ -886,6 +907,26 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
         p:Show()
       end
     end
+    if X.art then
+      local em = X.emblem
+      if def.emblem and not em then
+        em = CreateFrame("Frame", nil, X.art)
+        em:SetFrameLevel(X.art:GetFrameLevel() + 1)
+        em.pic = em:CreateTexture(nil, "ARTWORK")
+        em.pic:SetAllPoints(em)
+        X.emblem = em
+      end
+      if em and def.emblem then
+        local e = def.emblem
+        em:SetWidth(e[3] * FS)
+        em:SetHeight(e[3] * FS)
+        X.At(em, e[1], e[2])
+        em.pic:SetTexture(def.art .. "emblem")
+        em:Show()
+      elseif em then
+        em:Hide()
+      end
+    end
     if X.closeBtn then local c = def.close or { 981, 96 } X.At(X.closeBtn, c[1], c[2]) end
     if X.Anim then X.Anim() end
     X.EdgeGlows(def.edgeGlow and true or false)
@@ -901,9 +942,10 @@ pfUI:RegisterModule("xmas-skin", "vanilla:tbc", function ()
       StaticPopup_Show("PFUI_OCTO_SKIN_RELOAD")
     end
     if X.cog then
-      if def.cog then X.At(X.cog, def.cog[1], def.cog[2]) elseif X.Skin() == "octo" then X.Spot(X.cog, 949 + X.EX, 114) else X.Spot(X.cog, 951 + X.EX, 96) end
+      if def.cog then X.At(X.cog, def.cog[1], def.cog[2]) elseif def.cogAt then X.Spot(X.cog, def.cogAt[1] + X.EX, def.cogAt[2]) elseif X.Skin() == "octo" then X.Spot(X.cog, 949 + X.EX, 114) else X.Spot(X.cog, 951 + X.EX, 96) end
       -- a skin with its own painted cog shows that one; the cog picture is for the others
       if X.cog.pic then if def.cog then X.cog.pic:Hide() else X.cog.pic:Show() end end
+      if pfUI.coffee then pfUI.coffee.Place() end
     end
     for _, b in ipairs(X.buttons) do X.Look(b) end
     X.LayoutHeader()

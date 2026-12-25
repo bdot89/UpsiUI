@@ -1,4 +1,4 @@
--- pfUI Octo :: /pfprof, how much time each part of pfUI takes (9 Nov 2026; user: "make it
+if UpsiUI_Skip then return end -- pfUI Octo :: /pfprof, how much time each part of pfUI takes (9 Nov 2026; user: "make it
 -- run as fast and smooth as possible"). Measure first, then fix what really costs.
 --
 -- The game's own debugprofilestop() reads the CPU clock (milliseconds with a sub-microsecond
@@ -18,7 +18,7 @@ local function Where()
   if type(debugstack) ~= "function" then return nil end
   local ok, s = pcall(debugstack)
   if not ok or type(s) ~= "string" then return nil end
-  for file, line in string.gfind(s, "AddOns\\pfUI\\([^:\n]+):(%d+)") do
+  for file, line in string.gfind(s, "AddOns\\" .. UpsiUI_Folder .. "\\([^:\n]+):(%d+)") do
     -- (17 Nov 2026: modules\perf.lua's CreateFrame wrapper sits in the stack too while measuring - every frame
     -- made then was named "modules\perf.lua:23" in /pfperf; skip it like this file)
     -- (and pfquest\guard.lua's CreateFrame, which notes pfQuest's frames while its files load)
@@ -135,8 +135,8 @@ function P.Init()
   hello:RegisterEvent("PLAYER_ENTERING_WORLD")
   hello:SetScript("OnEvent", function()
     this:UnregisterAllEvents()
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: the profiler is |cffffcc00on|r and measuring. "
-      .. "|cffffffff/pfprof|r = the report, |cffffffff/pfprof save|r = keep it, |cffffffff/pfprof off|r = stop (reload).")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: the profiler is |cffffcc00on|r and measuring. "
+      .. "|cffffffff/upsiprof|r = the report, |cffffffff/upsiprof save|r = keep it, |cffffffff/upsiprof off|r = stop (reload).")
   end)
   -- keep the zone while playing (no client calls at logout), save the report at every logout / reload
   local keep = P.make("Frame")
@@ -163,7 +163,7 @@ local function Fmt(v, d) return string.format("%." .. (d or 1) .. "f", v) end
 function P.Lines(max)
   local out = {}
   if not P.on then
-    table.insert(out, "The profiler is off. /pfprof on (reloads) starts it.")
+    table.insert(out, "The profiler is off. /upsiprof on (reloads) starts it.")
     return out
   end
   local secs = math.max(.001, (clock() - P.start) / 1000)
@@ -179,7 +179,7 @@ function P.Lines(max)
   table.sort(list, function(a, b) return a.ms > b.ms end)
   local fps = (P.frames or 0) / secs
   local frameMs = fps > 0 and 1000 / fps or 0
-  table.insert(out, "pfUI profile over " .. Fmt(secs, 0) .. " s at " .. Fmt(fps, 0) .. " fps: pfUI scripts used "
+  table.insert(out, "UpsiUI profile over " .. Fmt(secs, 0) .. " s at " .. Fmt(fps, 0) .. " fps: UpsiUI scripts used "
     .. Fmt(total / secs, 2) .. " ms a second (" .. Fmt(frameMs > 0 and total / (P.frames or 1) or 0, 3)
     .. " ms a frame of " .. Fmt(frameMs, 1) .. "), made ~" .. Fmt(kb / secs, 1) .. " KB a second")
   local files = {}
@@ -245,7 +245,7 @@ function P.Show()
     b:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
     local title = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 10, -8)
-    title:SetText("pfUI profiler - Ctrl+C copies, /pfprof reset starts again")
+    title:SetText("UpsiUI profiler - Ctrl+C copies, /upsiprof reset starts again")
     local close = CreateFrame("Button", nil, b, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
     local sf = CreateFrame("ScrollFrame", "pfProfilerScroll", b, "UIPanelScrollFrameTemplate")
@@ -271,15 +271,15 @@ end
 _G.SLASH_PFPROF1 = "/pfprof"
 _G.SlashCmdList["PFPROF"] = function(msg)
   msg = string.lower(msg or "")
-  local say = function(s) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: " .. s) end
+  local say = function(s) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. s) end
   if msg == "on" then
     pfUI_cache.profile = true
     -- the /pfperf HUD wraps every script in the game, so all time lands on perf-window.lua (3 Dec 2026 raid run)
     if type(pfUI_config) == "table" and type(pfUI_config.perf) == "table" and pfUI_config.perf.hud == "1" then
       pfUI_config.perf.hud = "0"
-      say("the performance HUD is off now so the numbers show each module (/pfperf turns it back on).")
+      say("the performance HUD is off now so the numbers show each module (/upsiperf turns it back on).")
     end
-    say("profiler on - reloading. Play as normal for a few minutes (a raid or battleground is best), then /pfprof.")
+    say("profiler on - reloading. Play as normal for a few minutes (a raid or battleground is best), then /upsiprof.")
     ReloadUI()
   elseif msg == "off" then
     pfUI_cache.profile = nil
@@ -289,7 +289,7 @@ _G.SlashCmdList["PFPROF"] = function(msg)
     P.Reset()
     say("profiler counts cleared.")
   elseif msg == "save" then
-    if not P.on then say("the profiler is off - /pfprof on first.") return end
+    if not P.on then say("the profiler is off - /upsiprof on first.") return end
     P.Save("by hand")
     say("report saved (" .. table.getn(pfUI_cache.profreports) .. " kept). It is written to disk at /reload or logout.")
   elseif msg == "chat" then

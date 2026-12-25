@@ -1,4 +1,4 @@
--- pfUI Octo :: option widgets (OctoBG's look)
+if UpsiUI_Skip then return end -- pfUI Octo :: option widgets (OctoBG's look)
 -- Copied from OctoBG's core\Widgets.lua (the user's own addon) at the user's
 -- request (20 Oct 2026: "copy Octo BGS style of UI and update PFUI"): a page
 -- is a title (with an ON / OFF switch where the feature has one), a one-line
@@ -42,7 +42,7 @@ function U.Rotate(tex, a)
 end
 
 function B:Print(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: " .. tostring(msg))
+  DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. tostring(msg))
 end
 
 -- what the window remembers (folded cards, background): per account
@@ -73,9 +73,9 @@ local CARD_TOP = 30 -- card top to its first control
 local PIN_HEAD = 16 -- (24 Nov 2026) the pinned preview's top line: only a quiet "Hide preview" at the right
 local ROW = 32      -- (8 Nov 2026) every setting row: label left, control right (32: more air, EllesmereUI-like)
 
-local MEDIA = "Interface\\AddOns\\pfUI\\img\\octo\\"
-local XMAS = "Interface\\AddOns\\pfUI\\img\\xmas\\" -- the window skin's parts (tools\MakeXmasArt.ps1)
-local FONTS = "Interface\\AddOns\\pfUI\\fonts\\"
+local MEDIA = pfUI_DIR .. "img\\octo\\"
+local XMAS = pfUI_DIR .. "img\\xmas\\" -- the window skin's parts (tools\MakeXmasArt.ps1)
+local FONTS = pfUI_DIR .. "fonts\\"
 
 -- The flat palette.
 local C = {
@@ -1403,9 +1403,9 @@ end
 -- off until it is asked for (B.Store().guides, Settings > Options window).
 W.GUIDE = {
   home = { "The first page: your setup at a glance.", "Quick fixes and the things most people want first.", "Click a box to go to its page." },
-  stgeneral = { "UI scale, profiles and the options window's look.", "Make pfUI fit your screen and keep a setup per character.", "Pick a scale, then save or load a profile." },
+  stgeneral = { "UI scale, profiles and the options window's look.", "Make UpsiUI fit your screen and keep a setup per character.", "Pick a scale, then save or load a profile." },
   stlook = { "The options window's skin and colours.", "Make the window look the way you like.", "Pick a skin, then a colour profile." },
-  sttext = { "Every font and text size pfUI draws.", "Bigger, clearer or matching letters everywhere.", "Pick a place, then its font, style and size." },
+  sttext = { "Every font and text size UpsiUI draws.", "Bigger, clearer or matching letters everywhere.", "Pick a place, then its font, style and size." },
   stperf = { "Settings that make the game run smoother.", "More frames per second and no stutters in fights.", "Press \"Set up everything for my PC\", or pick what slows you." },
   straid = { "Lighter graphics and memory rules for raids only.", "Big raids are where the game slows down most.", "Use the recommended raid settings; they switch on when you join a raid." },
   stdperf = { "DucielPerf, the speed DLL, and its switches.", "It makes the game itself faster.", "Open its window and leave the recommended parts on." },
@@ -1414,19 +1414,22 @@ W.GUIDE = {
   stunitxp = { "UnitXP: range and line-of-sight data.", "Range fades and distance numbers need it.", "Install it with the Octo Installer if it is missing." },
   stdlls = { "Which game DLLs you have and their versions.", "Old DLLs cause crashes and missing features.", "If one is old, run the Octo Installer." },
   themes = { "One look for every module at once: ready-made, your own, or shared.", "Change the whole UI in one click instead of page by page, and go back just as fast.", "Pick a ready-made theme, or save your look and press Share." },
-  addonskin = { "Other add-ons' windows in pfUI's look.", "One look across your whole screen, without writing a skin.", "Press Pick a window and point at it." },
+  addonskin = { "Other add-ons' windows in UpsiUI's look.", "One look across your whole screen, without writing a skin.", "Press Pick a window and point at it." },
   stmovers = { "Move, fade and size any game frame.", "Put every frame exactly where you want it.", "Open layout mode, then drag the boxes." },
-  blizzui = { "Each part of the UI: pfUI Octo's or the game's own.", "Keep a Blizzard part you like, or go all pfUI.", "Flip a part's switch; it changes at once." },
+  blizzui = { "Each part of the UI: UpsiUI's or the game's own.", "Keep a Blizzard part you like, or go all UpsiUI.", "Flip a part's switch; it changes at once." },
   layouts = { "Different setups for the open world, raids and PvP.", "Meters, spells and gear change with where you are.", "Set each layout up, then pick when it switches." },
   artmarks = { "The look of the eight raid marks, everywhere.", "Clearer or nicer marks for you and your raid.", "Click a look, /reload; restart the game for marks over heads." },
   art = { "Elite crests, built-in media and button backgrounds.", "Pictures that make frames and buttons your own.", "Click a picture to use it." },
-  artoverview = { "Every picture pfUI Octo has, in one list.", "See what is there before you pick.", "Click one to go to where it is used." },
+  artoverview = { "Every picture UpsiUI has, in one list.", "See what is there before you pick.", "Click one to go to where it is used." },
   ufframes = { "Your unit frames: player, target, party, raid and more.", "See health, power and buffs the way you like.", "Pick a frame at the top, then change it beside the preview." },
   ufclick = { "Spells cast by clicking a unit frame.", "Heal or dispel with one click, no targeting.", "Pick the frames, then a spell for each click." },
   ufcastbar = { "The cast bars of you, your target and your focus.", "See what is being cast and when to interrupt.", "Pick a cast bar, then its size and text." },
   ufpower = { "Your mana, rage or energy as a bar of its own.", "Keep it in the middle of your screen, near your spells.", "Turn it on, then move it in Move Frames." },
   sharedscreens = { "Screens other players made, as pictures.", "New ones show up right away, no update needed.", "Click one to use it. Your own screen is saved first." },
   readylayouts = { "Finished layouts for your class, one per spec.", "A clean screen in one click; your own layout is kept.", "Pick a picture, then Use this layout. Your screen is saved first." },
+  foreverlayouts = { "Finished layouts in the style of Forever: one per class, nine for all.", "A screen unlike any other in one click; your buttons and settings stay.", "Pick a picture, then Use this layout. Your layout is saved first." },
+  foreverclassic = { "The old round portraits in Forever's calm order.", "The game you know, tidied up.", "Pick a picture, then Use this layout. Your layout is saved first." },
+  classiclayouts = { "Round portraits, gryphons and gold, in twelve arrangements.", "The look of 2004 with everything UpsiUI can do.", "Pick a picture, then Use this layout. Your layout is saved first." },
   ufrange = { "A distance box near your target.", "Know when you are in range to cast or hit.", "Turn it on, then pick what it shows." },
   npgeneral = { "How nameplates look: size, names and health.", "Read every enemy at a glance in a fight.", "Set Width, Height and Raise plates by first; the rest is under More." },
   npthreat = { "Nameplate colours from threat.", "See at once who a mob is attacking.", "Pick your role; the colours follow." },
@@ -1514,7 +1517,7 @@ W.GUIDE = {
   flight = { "Flight path timers.", "Know when you land.", "Pick what the timer shows." },
   framefade = { "Parts of the screen fade while nothing is going on.", "A clean screen out of combat.", "Tick the parts, set when they come back." },
   honor = { "The Honor page and records.", "Track your PvP progress.", "Turn on the page." },
-  qstpfquest = { "pfQuest: quest objectives on the map.", "Find quest mobs and items fast.", "Leave it on, or off to save memory." },
+  qstpfquest = { "UpsiQuest: quest objectives on the map.", "Find quest mobs and items fast.", "Leave it on, or off to save memory." },
   qsthelpers = { "Quest marks on plates, bags and tooltips.", "Spot quest things everywhere.", "Tick where they show." },
   scrmmain = { "SCRM: smarter macros.", "Conditions in your macros.", "Change the settings if you use it." },
   orank = { "OctoRanks: run timers and best times.", "Race your dungeon runs.", "Show the timer." },
@@ -1832,7 +1835,7 @@ W.simplePages = W.simplePages or {}
 -- for the whole addon: change what is basic here, never in the pages. tests\run.lua checks every title still exists.
 local SIMPLE_LIST = {
   stperf = { "What slows your game", "One-click setup", "Your monitor", "Smooth fights" },
-  straid = { "When you go into a raid", "Lighter graphics", "pfQuest in raids" },
+  straid = { "When you go into a raid", "Lighter graphics", "UpsiQuest in raids" },
   weirdutils = { "What WeirdUtils brings", "World markers" },
   stnampower = { "Spell queue", "Safety" },
   stgeneral = { "Options window", "UI scale", "Profiles" },
@@ -3392,7 +3395,7 @@ function W.PickerExtras()
     if not d then return end
     W.PickerSet(d[1], d[2], d[3], d[4])
   end)
-  W.Tip(def, "Default", "Puts this colour back to what it was when pfUI Octo was new. Okay keeps it, Cancel goes back.")
+  W.Tip(def, "Default", "Puts this colour back to what it was when UpsiUI was new. Okay keeps it, Cancel goes back.")
   local select = cp:GetScript("OnColorSelect")
   cp:SetScript("OnColorSelect", function()
     if select then select() end

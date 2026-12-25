@@ -1,4 +1,4 @@
-pfUI:RegisterModule("charpage-stats", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("charpage-stats", "vanilla", function ()
   -- pfUI Octo :: the Stats tab of the character window (22 Dec 2026). User, with a picture of another addon's "Stats"
   -- tab: "could we make our own version of this and make it clean and skinned and perfect". Only the idea is theirs.
   --   numbers  most are already counted by OctoBoards (pfUI.boards: LB.Me().all / .week); what it does not have is
@@ -634,7 +634,7 @@ pfUI:RegisterModule("charpage-stats", "vanilla", function ()
     else
       l.thumb:Hide() l.track:Hide()
     end
-    l.foot:SetText(LB() and (ST.Me().old and "Counted by pfUI Octo" or "Counted since " .. date("%d %b %Y", ST.Me().since)) or "Some counts need the pfUI module \"octoboards\"")
+    l.foot:SetText(LB() and (ST.Me().old and "Counted by UpsiUI" or "Counted since " .. date("%d %b %Y", ST.Me().since)) or "Some counts need the UpsiUI module \"octoboards\"")
   end
 
   -- ------------------------------------------------------------------ the tab
@@ -717,9 +717,9 @@ pfUI:RegisterModule("charpage-stats", "vanilla", function ()
     if ST.game then ToggleCharacter("OctoStatisticsFrame") return end
     if ST.tab and ST.tab:IsShown() then ToggleCharacter("pfStatsPage") return end
     if ST.other then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: another addon already has a Stats tab in your character window.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: another addon already has a Stats tab in your character window.")
     else
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: the Stats tab is off. Switch it on in Quality of Life > Honor, \"Stats tab\".")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: the Stats tab is off. Switch it on in Quality of Life > Honor, \"Stats tab\".")
     end
   end
 end)

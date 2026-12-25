@@ -1,4 +1,4 @@
-pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
   if not pfUI.minimap then return end
   if C.abuttons.enable == "0" then return end
 
@@ -7,6 +7,11 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
   pfUI_cache["abuttons"] = pfUI_cache["abuttons"] or {}
   pfUI_cache["abuttons"]["add"] = pfUI_cache["abuttons"]["add"] or {}
   pfUI_cache["abuttons"]["del"] = pfUI_cache["abuttons"]["del"] or {}
+
+  -- the game's own round its minimap (with our map they are hidden)
+  local GAMES = { MinimapZoomIn = true, MinimapZoomOut = true, MiniMapTrackingFrame = true, MiniMapMailFrame = true, MinimapToggleButton = true,
+    MiniMapMeetingStoneFrame = true, MiniMapBattlefieldFrame = true, TWMiniMapBattlefieldFrame = true, GameTimeFrame = true, MiniMapWorldMapButton = true,
+    MinimapZoneTextButton = true, MinimapBackdrop = true, pfMinimapButton = true, pfMapDrawerButton = true }
 
   local ignored_icons = {
     "Note",
@@ -58,9 +63,17 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
   -- size of its own in px (0 = fit the map's width, as pfUI did)
   local function Fixed() return tonumber(C.abuttons.size or "") or 0 end
 
+  -- octo (25 Dec 2026): Blizzard's own minimap is in use (octo-blizzard.lua). The same panel then opens beside that map,
+  -- from a round button on its edge.
+  local function OnGame()
+    return pfUI.blizz and pfUI.blizz.IsBlizz and pfUI.blizz.IsBlizz("minimap") and true or false
+  end
+  local function Rows() return OnGame() or C.abuttons.position == "bottom" or C.abuttons.position == "top" end
+
   local function GetButtonSize()
     if Fixed() > 0 then return Fixed() end
-    if C.abuttons.position == "bottom" or C.abuttons.position == "top" then
+    if OnGame() then return 30 end
+    if Rows() then
       return (pfUI.minimap:GetWidth() - (tonumber(C.abuttons.spacing) * (tonumber(C.abuttons.rowsize) + 1))) / tonumber(C.abuttons.rowsize)
     else
       return (pfUI.minimap:GetHeight() - (tonumber(C.abuttons.spacing) * (tonumber(C.abuttons.rowsize) + 1))) / tonumber(C.abuttons.rowsize)
@@ -185,8 +198,58 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
     return pfUI.minimap
   end
 
+  -- beside the game's map: on the side with more room, level with it, never over the edge of the screen
+  local function BesideMap()
+    local p, sp = pfUI.addonbuttons, tonumber(C.abuttons.spacing)
+    local n, row = max(1, GetNumButtons()), max(1, tonumber(C.abuttons.rowsize) or 6)
+    -- (a little more room at the edge than between the buttons: its frame is thicker)
+    local w, h = min(n, row) * GetStringSize() + sp, ceil(n / row) * GetStringSize() + sp
+    p:SetScale(1)
+    p:SetWidth(w)
+    p:SetHeight(h)
+    local us = UIParent:GetEffectiveScale()
+    local s = Minimap:GetEffectiveScale() / us
+    local cx, cy = Minimap:GetCenter()
+    local W, H = pfUI.api.ScreenSize()
+    local x, y = -(104 * s + w / 2), 0
+    if cx and W > 0 and H > 0 then
+      cx, cy = cx * s, cy * s
+      if abs(cx - W / 2) < W * .2 then
+        x, y = 0, (cy < H / 2 and 1 or -1) * (112 * s + h / 2)
+      elseif cx < W / 2 then x = -x end
+      x = min(max(x, 12 + w / 2 - cx), W - 12 - w / 2 - cx)
+      y = min(max(y, 12 + h / 2 - cy), H - 12 - h / 2 - cy)
+    end
+    p:SetPoint("CENTER", Minimap, "CENTER", x, y)
+  end
+
+  -- its frame: the game's own beside the game's map, ours under ours
+  local dressed
+  local function Dress(game)
+    if dressed == game then return end
+    dressed = game
+    local p = pfUI.addonbuttons
+    for _, b in ipairs({ p.backdrop or false, p.backdrop_shadow or false }) do
+      if b then if game then b:Hide() else b:Show() end end
+    end
+    if not game and not p.gameback then return end
+    if not p.gameback then
+      p.gameback = CreateFrame("Frame", nil, p)
+      p.gameback:SetPoint("TOPLEFT", p, "TOPLEFT", -7, 7)
+      p.gameback:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 7, -7)
+      p.gameback:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+      p.gameback:SetBackdropColor(.06, .06, .08, .92)
+      p.gameback:SetBackdropBorderColor(.8, .8, .8, 1)
+      p.gameback:SetFrameLevel(max(0, p:GetFrameLevel() - 1))
+    end
+    if game then p.gameback:Show() else p.gameback:Hide() end
+  end
+
   local function SetupMainFrame()
     pfUI.addonbuttons:ClearAllPoints()
+    Dress(OnGame())
+    if OnGame() then BesideMap() return end
     pfUI.addonbuttons:SetScale(pfUI.minimap:GetScale())
 
     pfUI.addonbuttons.minimapbutton:ClearAllPoints()
@@ -236,13 +299,22 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
         table.remove(pfUI.addonbuttons.buttons, TableMatch(pfUI.addonbuttons.buttons, button_name))
       end
     end
+    -- (the game's own stay round its map; the panel keeps the others by name, so each is always in the same place)
+    if OnGame() then
+      local kept = {}
+      for _, name in ipairs(pfUI.addonbuttons.buttons) do if not GAMES[name] and _G[name] then table.insert(kept, name) end end
+      table.sort(kept)
+      pfUI.addonbuttons.buttons = kept
+    end
     SetupMainFrame()
   end
 
   local parent
   local function GetTopFrame(frame)
     parent = frame:GetParent()
-    if not parent or not parent.GetParent or parent == Minimap or parent == MinimapBackdrop or parent == UIParent then
+    -- (MinimapCluster: a button made right on it, like the shop's, took the whole of the game's map along, 25 Dec 2026)
+    if not parent or not parent.GetParent or parent == Minimap or parent == MinimapBackdrop or parent == UIParent or parent == MinimapCluster
+      or parent == pfUI.addonbuttons then
       return frame
     else
       return GetTopFrame(parent)
@@ -291,7 +363,9 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
       frame:SetHeight(frame.backup.size[1])
       frame:SetWidth(frame.backup.size[2])
       frame:ClearAllPoints()
-      frame:SetPoint(frame.backup.point[1], frame.backup.point[2], frame.backup.point[3], frame.backup.point[4], frame.backup.point[5])
+      if frame.backup.point[1] then
+        frame:SetPoint(frame.backup.point[1], frame.backup.point[2], frame.backup.point[3], frame.backup.point[4], frame.backup.point[5])
+      end
       if frame.backup.on_drag_start ~= nil then
         frame:SetScript("OnDragStart", frame.backup.on_drag_start)
       end
@@ -335,7 +409,7 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
       top_frame:SetParent(pfUI.addonbuttons)
     end
 
-    if C.abuttons.position == "bottom" or C.abuttons.position == "top" then
+    if Rows() then
       offsetX = ((index - row_index * tonumber(C.abuttons.rowsize)) * (tonumber(C.abuttons.spacing))) + (((index - row_index * tonumber(C.abuttons.rowsize)) - 1) * GetButtonSize()) + (GetButtonSize() / 2)
       offsetY = -(((row_index + 1) * tonumber(C.abuttons.spacing)) + (row_index * GetButtonSize()) + (GetButtonSize() / 2))
       frame:SetPoint("CENTER", pfUI.addonbuttons, "TOPLEFT", offsetX/final_scale, offsetY/final_scale)
@@ -363,7 +437,7 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
     end
 
     if action == "" or (action ~= "reset" and action ~= "add" and action ~= "del") then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI Addon Button Panel:")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI Addon Button Panel:")
       DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/abp add|r - " .. T["Add button to the frame"])
       DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/abp del|r - " .. T["Remove button from the frame"])
       DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/abp reset|r - " .. T["Reset all manually added or ignored buttons"])
@@ -382,7 +456,7 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
       pfUI_cache["abuttons"]["add"] = {}
       pfUI_cache["abuttons"]["del"] = {}
       pfUI.addonbuttons:ProcessButtons()
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Lists of added and deleted buttons are cleared"])
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Lists of added and deleted buttons are cleared"])
       return
     else
       if IsButtonValid(button) then
@@ -392,9 +466,9 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
           end
           if not TableMatch(pfUI.addonbuttons.buttons, button:GetName()) and not TableMatch(pfUI_cache["abuttons"]["add"], button:GetName()) then
             table.insert(pfUI_cache["abuttons"]["add"], button:GetName())
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Added button"] .. ": " .. button:GetName())
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Added button"] .. ": " .. button:GetName())
           else
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Button already exists in pfMinimapButtons frame"])
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Button already exists in pfMinimapButtons frame"])
             return
           end
         elseif action == "del" then
@@ -404,19 +478,19 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
           if TableMatch(pfUI.addonbuttons.buttons, button:GetName()) then
             table.remove(pfUI.addonbuttons.buttons, TableMatch(pfUI.addonbuttons.buttons, button:GetName()))
           else
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Button not found in pfMinimapButtons frame"])
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Button not found in pfMinimapButtons frame"])
             return
           end
           if not TableMatch(pfUI_cache["abuttons"]["del"], button:GetName()) then
             table.insert(pfUI_cache["abuttons"]["del"], button:GetName())
             RestoreButton(button)
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Removed button"] .. ": " .. button:GetName())
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Removed button"] .. ": " .. button:GetName())
           end
         end
         pfUI.addonbuttons:ProcessButtons()
         return
       else
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI ABP|r: " .. T["Not a valid button!"])
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI ABP|r: " .. T["Not a valid button!"])
         return
       end
     end
@@ -577,9 +651,138 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
     self:Hide()
   end
 
+  -- (25 Dec 2026, user: "why is the minimap like this with addon buttons so bad": 17 of them stood round the game's map in
+  -- three rings) On the edge of the game's map: one round button that opens the panel, and those you set to "On map" - or
+  -- all of them when they are only a few. { angle, distance from the map's middle }: left of it first. A place off the
+  -- screen or on one of the game's own buttons is passed over.
+  pfUI.addonbuttons.FEW = 4
+  pfUI.addonbuttons.SLOTS = {}
+  for _, ring in ipairs({ { 80, 181, 162, 200, 258, 277 }, { 109, 180, 165, 195, 150, 210, 345, 0, 330, 15, 315, 225, 240, 255, 270, 285, 300 },
+      { 138, 180, 168, 192, 156, 204, 216, 228, 240, 252, 264, 276, 288, 300, 312, 324, 336, 348, 0 } }) do
+    for i = 2, table.getn(ring) do table.insert(pfUI.addonbuttons.SLOTS, { ring[i], ring[1] }) end
+  end
+  local function Drawer()
+    local self = pfUI.addonbuttons
+    if self.drawer then return self.drawer end
+    local b = CreateFrame("Button", "pfMapDrawerButton", Minimap)
+    b.pfNoCollect = true
+    b:SetWidth(31)
+    b:SetHeight(31)
+    b:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 6)
+    b.icon = b:CreateTexture(nil, "BACKGROUND")
+    b.icon:SetTexture("Interface\\Icons\\INV_Misc_Bag_08")
+    b.icon:SetTexCoord(.08, .92, .08, .92)
+    b.icon:SetWidth(20)
+    b.icon:SetHeight(20)
+    b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 7, -6)
+    b.ring = b:CreateTexture(nil, "OVERLAY")
+    b.ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    b.ring:SetWidth(53)
+    b.ring:SetHeight(53)
+    b.ring:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+    b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    b:SetScript("OnClick", function()
+      if pfUI.addonbuttons:IsShown() then pfUI.addonbuttons:Hide() else pfUI.addonbuttons:Show() end
+      GameTooltip:Hide()
+    end)
+    b:SetScript("OnEnter", function()
+      GameTooltip:SetOwner(this, "ANCHOR_LEFT")
+      GameTooltip:AddLine("Add-on buttons", 1, .82, 0)
+      GameTooltip:AddLine(GetNumButtons() .. " in here. Click to open or close.", 1, 1, 1)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.drawer = b
+    return b
+  end
+  function pfUI.addonbuttons:AroundMap(anew)
+    if not OnGame() or not Minimap:IsVisible() then return end
+    local cx, cy = Minimap:GetCenter()
+    local ms, us = Minimap:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    if not cx or not ms or ms <= 0 then return end
+    local many = table.getn(self.buttons) > self.FEW
+    local list, seen = {}, {}
+    for _, names in ipairs({ pfUI_cache["abuttons"]["del"], many and {} or self.buttons }) do
+      for _, name in ipairs(names) do
+        local f = _G[name]
+        if type(f) == "table" and f.SetPoint and f.GetParent and f:IsShown() and not seen[name] and not GAMES[name] and not pfUI_cache["abuttons"]["hide"][name] then
+          seen[name] = true
+          table.insert(list, name)
+        end
+      end
+    end
+    table.sort(list)
+    if many then table.insert(list, 1, "pfMapDrawerButton") end
+    -- (only when one has come or gone or the map has moved: one you dragged stays where you put it)
+    local all = table.concat(list, ",") .. floor(cx + .5) .. "," .. floor(cy + .5) .. "," .. floor(ms * 100 + .5)
+    if all == self.round and not anew then return end
+    self.round = all
+    local b = many and Drawer() or self.drawer
+    if b then if many then b:Show() else b:Hide() end end
+    local W, H = pfUI.api.ScreenSize()
+    -- (not known yet: every place counts as on the screen)
+    if W <= 0 or H <= 0 then W, H = 1e6, 1e6 end
+    W, H = W * us / ms, H * us / ms
+    -- what stands round the map by itself and shows now: the game's own, and ours that keep their place there
+    local own = {}
+    local function Own(f)
+      if f and f.IsVisible and f:IsVisible() and f.GetLeft and f:GetLeft() then
+        local s = f:GetEffectiveScale() / ms
+        table.insert(own, { (f:GetLeft() + f:GetRight()) / 2 * s - cx, (f:GetTop() + f:GetBottom()) / 2 * s - cy })
+      end
+    end
+    for name in pairs(GAMES) do
+      if name ~= "MinimapBackdrop" and name ~= "MinimapZoneTextButton" and name ~= "pfMapDrawerButton" then Own(_G[name]) end
+    end
+    for _, f in ipairs({ Minimap:GetChildren() }) do if f.pfNoCollect and f ~= b then Own(f) end end
+    local at, slots = 1, self.SLOTS
+    for _, name in ipairs(list) do
+      local x, y
+      while slots[at] and not x do
+        local a = math.rad(slots[at][1])
+        local dx, dy = math.cos(a) * slots[at][2], math.sin(a) * slots[at][2]
+        local free = cx + dx >= 17 and cx + dx <= W - 17 and cy + dy >= 17 and cy + dy <= H - 17
+        for _, o in ipairs(own) do if (o[1] - dx) * (o[1] - dx) + (o[2] - dy) * (o[2] - dy) < 24 * 24 then free = false end end
+        if free then x, y = dx, dy end
+        at = at + 1
+      end
+      if not x then return end
+      local f = _G[name]
+      if f ~= b then
+        -- (as its own add-on made it: one that comes out of the panel had another size and parent)
+        if f.backup then RestoreButton(f) else BackupButton(f) end
+      end
+      local top = GetTopFrame(f)
+      local s = f:GetEffectiveScale() / ms
+      if s > 0 then
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", Minimap, "CENTER", x / s, y / s)
+        if top ~= f then
+          local ts = top:GetEffectiveScale() / ms
+          top:ClearAllPoints()
+          top:SetPoint("CENTER", Minimap, "CENTER", x / (ts > 0 and ts or 1), y / (ts > 0 and ts or 1))
+        end
+        -- (1.12: out of a hidden parent it is seen only after a hide and show)
+        if not f:IsVisible() then f:Hide() f:Show() end
+      end
+    end
+  end
+  -- the game's map has just come up (octo-blizzard.lua)
+  function pfUI.addonbuttons:OnGameMap()
+    self.round = nil
+    self:ProcessButtons()
+    if C.abuttons.showdefault == "1" and table.getn(self.buttons) > self.FEW then self:Show() end
+  end
+
   function pfUI.addonbuttons:ProcessButtons()
-    if pfUI.blizz and pfUI.blizz.IsBlizz and pfUI.blizz.IsBlizz("minimap") then return end
     UpdatePanel()
+    local game = OnGame()
+    -- (up to four stand on the edge of the game's map: nothing to open)
+    if game and table.getn(self.buttons) <= self.FEW then
+      self:Hide()
+      self:AroundMap()
+      return
+    end
 
     local i = 1
     for _, button_name in ipairs(pfUI.addonbuttons.buttons) do
@@ -589,6 +792,9 @@ pfUI:RegisterModule("addonbuttons", "vanilla:tbc", function ()
         i = i + 1
       end
     end
+    if game then self:AroundMap() return end
+    if self.drawer then self.drawer:Hide() end
+    self.round = nil
     pfUI.addonbuttons:PlaceOnMap()
   end
 

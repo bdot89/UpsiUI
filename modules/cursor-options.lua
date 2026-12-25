@@ -1,4 +1,4 @@
-pfUI:RegisterModule("cursor-options", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("cursor-options", "vanilla:tbc", function ()
   -- pfUI Octo :: the Cursor page (5 Dec 2026, modules/cursor.lua), Quality of Life's second tab: the cursor ring and the
   -- player crosshair, with a live preview of both. /pfcursor, /pfcrosshair open it.
   local OU = pfUI.octoui
@@ -36,8 +36,8 @@ pfUI:RegisterModule("cursor-options", "vanilla:tbc", function ()
     W.Heading(p, "Cursor ring & crosshair", {
       about = "A ring that follows your mouse, so you never lose it in a fight, with your casts and the global cooldown "
         .. "running round it. And a crosshair over your character that turns green, yellow or red with your target's "
-        .. "range. Both are off until you tick them below. /pfcursor and /pfcrosshair open this page; add on or off "
-        .. "to switch them (/pfcursor on)." })
+        .. "range. Both are off until you tick them below. /upsicursor and /upsicrosshair open this page; add on or off "
+        .. "to switch them (/upsicursor on)." })
 
     W.Pin(p, "Preview", "Both, live, with your settings: the ring plays a cast, then the global cooldown; the crosshair goes through its range colours.", function(pp)
       local box = W.Box(pp, 150)

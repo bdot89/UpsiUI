@@ -1,4 +1,4 @@
-pfUI:RegisterModule("addons", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   local rawborder, border = GetBorderSize()
 
   -- add main menu button
@@ -72,6 +72,7 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     pfUI.addons:Hide()
   end)
 
+  local FillRows
   -- addons profile
   local function GetSelectedAddonsList()
     local selected_addons = {}
@@ -120,6 +121,7 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   -- addon profiles
   pfUI.addons.profile = CreateFrame("Frame", "pfAddonListProfile", pfUI.addons)
   pfUI.addons.profile:SetScript("OnShow", function()
+    FillRows()
     pfUI_addon_profiles[T["Current"]] = GetSelectedAddonsList()
     SetAddonProfile(T["Current"])
   end)
@@ -257,7 +259,10 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     pfUI_addon_profiles[name] = GetSelectedAddonsList()
   end
 
-  pfUI.addons.list:SetScript("OnEvent", function()
+  local stale = true
+  function FillRows()
+    if not stale then return end
+    stale = nil
     for i=1, GetNumAddOns() do
       local aname, atitle, anote = GetAddOnInfo(i)
       local aauthor = GetAddOnMetadata(aname, "Author")
@@ -315,10 +320,15 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
         pfUI.addons.list[i].caption:SetAlpha(.5)
       end
     end
+  end
+  pfUI.addons.list:SetScript("OnEvent", function()
+    stale = true
+    if pfUI.addons:IsShown() then FillRows() end
   end)
 
   -- show only frames in visible range
   function pfUI.addons.scroll:ShowVisibleRange()
+    FillRows()
     local top_index, bottom_index, range
     range = floor(pfUI.addons.scroll:GetHeight() / 25) + 1
     top_index = floor(pfUI.addons.scroll:GetVerticalScroll() / 25) > 0 and floor(pfUI.addons.scroll:GetVerticalScroll() / 25) or 1

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("range", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("range", "vanilla", function ()
   -- pfUI Octo :: target range (6 Nov 2026; user: "add range into my target frame ... a lot better and
   -- accurate ... tidy and neat"; their own Rangecheck addon was the model). A small frame under the target
   -- frame (movable: Move Frames; right-click it there = its options), shown while you have a target:
@@ -205,7 +205,7 @@ pfUI:RegisterModule("range", "vanilla", function ()
   local driver = CreateFrame("Frame")
   libclient.Every(driver, .05, function()
     local now = GetTime()
-    if not On("enable") then f:Hide() return end
+    if not On("enable") then f:Hide() libclient.Soon(driver, .5) return end
     -- Move Frames: a made-up reading, so there is something to see and drag
     if pfUI.unlock and pfUI.unlock:IsShown() then
       RG.Draw(22.5, nil, now)

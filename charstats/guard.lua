@@ -1,4 +1,4 @@
--- pfUI Octo :: character stats (1 Nov 2026, user: "fully merge the even better
+if UpsiUI_Skip then return end -- pfUI Octo :: character stats (1 Nov 2026, user: "fully merge the even better
 -- character stats into this addon ... so i can delete the other addon folder").
 -- The files in this folder are EvenBetterCharacterStats 1.0.0 (bdot89; based on
 -- BetterCharacterStats by moh, Bennylava, Lexie, Spit, Pepopo, MarcelineVQ),
@@ -12,7 +12,7 @@ if IsAddOnLoaded and IsAddOnLoaded("EvenBetterCharacterStats") then
   f:RegisterEvent("PLAYER_ENTERING_WORLD")
   f:SetScript("OnEvent", function()
     this:UnregisterAllEvents()
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffpfUI Octo|r: EvenBetterCharacterStats is built into pfUI Octo now. "
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: EvenBetterCharacterStats is built into UpsiUI now. "
       .. "The separate addon is switched off - /reload, then you can delete its folder.")
   end)
 end

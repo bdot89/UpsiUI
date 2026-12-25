@@ -1,4 +1,4 @@
-pfUI:RegisterModule("share", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("share", "vanilla:tbc", function ()
   -- (16 Nov 2026) written into one table of lines and joined once: adding to one
   -- long string line after line copied it every time (the export froze the game)
   local function write(out, tbl, comp, name, ignored, spacing)
@@ -53,6 +53,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
   --   ["key"] = 12.5,          },  or  }
   -- returns: the table, or nil and a message with the bad line number
   local function parse(text)
+    text = UpsiUI_FixPaths(text)
     if type(text) ~= "string" or string.len(text) > 2000000 then return nil, "no text" end
     local root, stack, depth, lineno, skipped = nil, {}, 0, 0, 0
     local ESC = { n = "\n", r = "\r" }
@@ -74,7 +75,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
       if line == "" then
         -- blank
       elseif not root then
-        if line ~= "pfUI_config = {" then return nil, "line " .. lineno .. ": not a pfUI profile" end
+        if line ~= "pfUI_config = {" then return nil, "line " .. lineno .. ": not an UpsiUI profile" end
         root = {}
         stack[1] = root
         depth = 1
@@ -396,7 +397,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
     pick.scroll:SetVerticalScroll(0)
     pick.Update()
     if pick.shown == 0 then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: " .. (opts.empty or T["Nothing differs from your settings."]))
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. (opts.empty or T["Nothing differs from your settings."]))
       return
     end
     pick:Show()
@@ -406,6 +407,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
   end
 
   local function compress(input)
+    input = UpsiUI_FixPaths(input, "pfUI") -- (see pfUI.share below)
     -- based on Rochet2's lzw compression
     if type(input) ~= "string" then
       return nil
@@ -554,6 +556,11 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
   end
   local floor = math.floor
 
+  local unpackText = decompress
+  function decompress(input, max)
+    return UpsiUI_FixPaths(unpackText(input, max))
+  end
+
   local function enc(to_encode)
     local len = string.len(to_encode)
     local out, n, line = {}, 0, 0
@@ -658,7 +665,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
     -- the line over the buttons: why Import cannot go yet, in words
     f.WHY = {
       ["empty"] = "Paste a profile string in the box (Ctrl+V).",
-      ["odd letters"] = "This is not a pfUI profile string: it has letters a string never has. Copy it again.",
+      ["odd letters"] = "This is not an UpsiUI profile string: it has letters a string never has. Copy it again.",
       ["cut short"] = "The string is cut short. Copy ALL of it (Discord cuts long messages: send it as a file).",
       ["no text"] = "This string is too long to read.",
     }
@@ -666,8 +673,8 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
       if not err then return "" end
       local w = f.WHY[err]
       if w then return w end
-      if string.find(err, "not a pfUI profile") then
-        return "This is not a pfUI profile string (" .. err .. ")."
+      if string.find(err, "not an UpsiUI profile") then
+        return "This is not an UpsiUI profile string (" .. err .. ")."
       end
       return "This string cannot be read (" .. err .. "). Copy it again."
     end
@@ -801,7 +808,7 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
       f.loadButton:SetScript("OnClick", function()
         local imported, err = f.Check()
         if not imported then
-          DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI: " .. f.Why(err))
+          DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|rUI: " .. f.Why(err))
           if UIErrorsFrame then UIErrorsFrame:AddMessage(f.Why(err), 1, .4, .4) end
           return
         end
@@ -889,14 +896,14 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
       function f.DoExport(myconfig, defconfig, ignored)
         local text = serialize(myconfig, defconfig, "pfUI_config", ignored)
         if not text then
-          DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r profile: " .. T["nothing to export."])
+          DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r profile: " .. T["nothing to export."])
           return
         end
         local compressed = enc(compress(text))
         -- (a text box with megabytes in it takes the client down: such a string only goes to the clipboard)
         if string.len(compressed) > 120000 then
           f.scroll.text:SetText("")
-          DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r profile: too big to show (" .. math.floor(string.len(compressed) / 1000) .. " KB).")
+          DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r profile: too big to show (" .. math.floor(string.len(compressed) / 1000) .. " KB).")
         else
           f.scroll.text:SetText(compressed)
         end
@@ -906,12 +913,14 @@ pfUI:RegisterModule("share", "vanilla:tbc", function ()
         -- clipboard, no select-all and Ctrl+C in the box
         local LC = pfUI.api.libclient
         if LC and LC.Copy and LC.Copy(compressed) then
-          DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r profile: copied to your clipboard - paste it anywhere with Ctrl+V.")
+          DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r profile: copied to your clipboard - paste it anywhere with Ctrl+V.")
         end
       end
     end
 
     -- for tests\run.lua and other modules
+    -- (24 Dec 2026) a shared string always names the pictures' folder pfUI, whichever this one is called: every version,
+    -- old ones too, can read it. What comes in gets this folder's name.
     pfUI.share = { serialize = serialize, parse = parse, preview = preview, import = import,
                    sections = sections, importPicked = importPicked, Pick = Pick, defaults = defaults,
                    compress = compress, decompress = decompress, enc = enc, dec = dec }

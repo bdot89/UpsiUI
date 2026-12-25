@@ -1,4 +1,4 @@
-pfUI_LangFile("ruRU", "text", [[ -- (read as plain text; run only when this language is used: pfUI.lua)
+if UpsiUI_Skip then return end pfUI_LangFile("ruRU", "text", [[ -- (read as plain text; run only when this language is used: pfUI.lua)
 -- pfUI Octo: ruRU text, fourth round (6 Dec 2026): the Art Pack (Art > Overview, Art > Unit frames, the painted
 -- borders) and the texts the third round missed (tests\run.ps1 with PFUI_DUMP_STRINGS=<file> PFUI_DUMP_MISSING=ruRU).
 -- Keys are the English texts exactly as pfUI Octo draws them; an entry pfUI already has is kept.
@@ -12,7 +12,7 @@ add({
 -- Art > Overview
 ["Overview"] = "Обзор",
 ["Art & frames"] = "Оформление и рамки",
-["Every picture pfUI Octo has, in one place: what there is, what you use, and a click to change it. Open takes you to the page that edits it."] = "Все картинки pfUI Octo в одном месте: что есть, что используется сейчас, и смена в один клик. «Открыть» ведёт на страницу, где это настраивается.",
+["Every picture UpsiUI has, in one place: what there is, what you use, and a click to change it. Open takes you to the page that edits it."] = "Все картинки UpsiUI в одном месте: что есть, что используется сейчас, и смена в один клик. «Открыть» ведёт на страницу, где это настраивается.",
 ["Inventory"] = "Коллекция",
 ["INVENTORY"] = "КОЛЛЕКЦИЯ",
 ["Each family of art: how many pictures, what is in use now, and Open to change it."] = "Каждый вид оформления: сколько картинок, что используется сейчас, и «Открыть», чтобы сменить.",

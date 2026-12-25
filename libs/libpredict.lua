@@ -1,4 +1,4 @@
--- load pfUI environment
+if UpsiUI_Skip then return end -- load pfUI environment
 setfenv(1, pfUI:GetEnvironment())
 
 --[[ libpredict ]]--
@@ -18,7 +18,7 @@ setfenv(1, pfUI:GetEnvironment())
 if pfUI.api.libpredict then return end
 
 local senttarget
-local heals, ress, events, hots = {}, {}, {}, {}
+local heals, ress, hots = {}, {}, {}
 
 local PRAYER_OF_HEALING
 do -- Prayer of Healing
@@ -91,20 +91,6 @@ libpredict:SetScript("OnEvent", function()
     local name = UnitName(arg1)
     if ress[name] and not UnitIsDeadOrGhost(arg1) then
       ress[UnitName(arg1)] = nil
-    end
-  end
-end)
-
-pfUI.api.libclient.Every(libpredict, .5, function()
-  -- only housekeeping (readers check the end times themselves): twice a second
-  local now = GetTime()
-  if (this.tick or 0) > now then return end
-  this.tick = now + .5
-
-  -- update on timeout events
-  for timestamp, targets in pairs(events) do
-    if now >= timestamp then
-      events[timestamp] = nil
     end
   end
 end)
@@ -211,8 +197,7 @@ function libpredict:ParseChatMessage(sender, msg, comm)
 end
 
 function libpredict:AddEvent(time, target)
-  events[time] = events[time] or {}
-  table.insert(events[time], target)
+  -- (24 Dec 2026: a list was kept here that nobody read)
 end
 
 function libpredict:Heal(sender, target, amount, duration)
@@ -451,11 +436,14 @@ end)
 
 libpredict.sender = CreateFrame("Frame", "pfPredictionSender", UIParent)
 libpredict.sender.enabled = true
+local function Alone() return (GetNumRaidMembers() or 0) == 0 and (GetNumPartyMembers() or 0) == 0 end
 libpredict.sender.SendHealCommMsg = function(self, msg)
+  if Alone() then return end
   SendAddonMessage("HealComm", msg, "RAID")
   SendAddonMessage("HealComm", msg, "BATTLEGROUND")
 end
 libpredict.sender.SendResCommMsg = function(self, msg)
+  if Alone() then return end
   SendAddonMessage("CTRA", msg, "RAID")
   SendAddonMessage("CTRA", msg, "BATTLEGROUND")
 end
@@ -699,7 +687,7 @@ do
   end
   -- /pfheal: each of your predictions and what the heal really did, in chat (user, 28 Oct 2026:
   -- "STILL NOT WORKING" - one cast with this on shows where it goes wrong)
-  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI heal|r " .. msg) end
+  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsiUI heal|r " .. msg) end
   -- (and a moment later, what every pfUI frame of that player does with it)
   local frameCheck = CreateFrame("Frame")
   frameCheck:Hide()
@@ -718,7 +706,7 @@ do
           inc and inc.texture and string.format(" alpha %.2f", (inc.GetEffectiveAlpha and inc:GetEffectiveAlpha() or inc:GetAlpha() or 1)) or ""))
       end
     end
-    if found == 0 then Say("  |cffff5555no pfUI frame shows " .. tostring(name) .. "|r") end
+    if found == 0 then Say("  |cffff5555no UpsiUI frame shows " .. tostring(name) .. "|r") end
   end)
   function libpredict.Note(source, spell, target, amount, ms)
     if not libpredict.debug then return end
@@ -732,7 +720,7 @@ do
   _G.SLASH_PFHEAL1 = "/pfheal"
   _G.SlashCmdList.PFHEAL = function()
     libpredict.debug = not libpredict.debug
-    Say(libpredict.debug and "readout on: cast a heal - each prediction and what it landed for shows here. /pfheal again: off."
+    Say(libpredict.debug and "readout on: cast a heal - each prediction and what it landed for shows here. /upsiheal again: off."
       or "readout off.")
     if libpredict.debug then
       Say(string.format("ClassicAPI cast events: %s   SuperWoW: %s   own heals from the cast: %s   sending HealComm: %s",

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("swing", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("swing", "vanilla", function ()
   -- pfUI Octo :: swing timers (24 Oct 2026). User: WeaponSwingTimer "in its
   -- own category ... work the same with the same art / bars / colours".
   -- WeaponSwingTimer is GPL-3 and pfUI MIT (user's choice: built in, written
@@ -41,8 +41,8 @@ pfUI:RegisterModule("swing", "vanilla", function ()
   ST.BARS = {
     { key = "classic", label = "Classic", tex = "Interface\\TargetingFrame\\UI-StatusBar" },
     { key = "plain", label = "Plain", tex = "Interface\\Buttons\\WHITE8X8" },
-    { key = "minimal", label = "Minimalist", tex = "Interface\\AddOns\\pfUI\\img\\bars\\bar-minimal" },
-    { key = "cdm", label = "Cooldown Manager", tex = "Interface\\AddOns\\pfUI\\img\\bars\\swing-cdm" },
+    { key = "minimal", label = "Minimalist", tex = pfUI_DIR .. "img\\bars\\bar-minimal" },
+    { key = "cdm", label = "Cooldown Manager", tex = pfUI_DIR .. "img\\bars\\swing-cdm" },
   }
   ST.BORDERS = {
     { key = "classic", label = "Classic cast bar" }, { key = "classicgold", label = "Classic cast bar (gold)" },
@@ -54,7 +54,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
   -- whole looks in one pick (1 Nov 2026: dennis wanted the bars "more akin to
   -- blizzards frames"; the user: "more styles ... in a tidy drop down with
   -- examples"). bar, border, spark, back opacity; the pieces stay below it.
-  local IMG = "Interface\\AddOns\\pfUI\\img\\"
+  local IMG = pfUI_DIR .. "img\\"
   ST.STYLES = {
     { key = "modern", label = "Modern", bar = IMG .. "bars\\bar-smooth", border = "pixel", spark = "1", backalpha = ".6", height = "18", me = ".25,.62,1,1", them = ".95,.32,.28,1",
       sparkstyle = "line", shadow = "5", icon = "1" },
@@ -68,7 +68,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
     { key = "blizzgold", label = "Blizzard gold", bar = "classic", border = "classicgold", spark = "1", backalpha = ".6", height = "14", me = "1,.82,0,1", them = ".85,.25,.1,1" },
     { key = "blizzswing", label = "Blizzard swing timer", bar = "classic", border = "blizzard", spark = "1", backalpha = ".5", height = "12", me = ".2,.35,1,1", them = ".8,.1,.1,1" },
     { key = "cdm", label = "Cooldown Manager", bar = "cdm", border = "cdm", spark = "1", backalpha = ".5", height = "12", me = ".25,.55,1,1", them = ".9,.2,.2,1" },
-    { key = "pfui", label = "pfUI", bar = IMG .. "bar", border = "pixel", spark = "1", backalpha = ".4", height = "16", me = ".2,1,.8,1", them = "1,.3,.3,1" },
+    { key = "pfui", label = "UpsiUI", bar = IMG .. "bar", border = "pixel", spark = "1", backalpha = ".4", height = "16", me = ".2,1,.8,1", them = "1,.3,.3,1" },
     { key = "elvui", label = "ElvUI", bar = IMG .. "bar_elvui", border = "pixel", spark = "0", backalpha = ".35", height = "18", me = ".4,.6,.9,1", them = ".9,.3,.3,1" },
     { key = "tukui", label = "Tukui", bar = IMG .. "bar_tukui", border = "pixel", spark = "0", backalpha = ".35", height = "10", me = ".8,.8,.8,1", them = ".75,.2,.2,1" },
     { key = "smooth", label = "Smooth", bar = IMG .. "bars\\bar-smooth", border = "cdmgrey", spark = "1", backalpha = ".45", height = "14", me = ".3,.6,1,1", them = "1,.4,.4,1" },
@@ -122,7 +122,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
   end
   local SPARK = "Interface\\CastingBar\\UI-CastingBar-Spark"
   local CASTBORDER = "Interface\\CastingBar\\UI-CastingBar-Border"
-  local ART = "Interface\\AddOns\\pfUI\\img\\bars\\"
+  local ART = pfUI_DIR .. "img\\bars\\"
 
   -- ---------------------------------------------------------------- drawing
   -- (22 Dec 2026, user: "look at the edges of the bars also the shadowing ... make it all perfect pixel" and "should be
@@ -187,18 +187,19 @@ pfUI:RegisterModule("swing", "vanilla", function ()
     return math.max(least or 0, math.floor((v or 0) / px + .5)) * px
   end
 
+  -- a frame of four lines round a bar; the lines are made when a border first has them
   local function Ring(p)
-    local r = {}
-    for i = 1, 4 do
-      r[i] = p:CreateTexture(nil, "OVERLAY")
-      r[i]:SetTexture(WHITE)
-      r[i]:Hide()
-    end
-    return r
+    return { on = p }
   end
   -- dist = how far its outer edge lies outside the bar, size = its thickness (both in pixels)
   local function PutRing(q, p, px, dist, size, cut, r, g, b, a)
-    if size <= 0 then for i = 1, 4 do q[i]:Hide() end return end
+    if size <= 0 then for i = 1, 4 do if q[i] then q[i]:Hide() end end return end
+    if not q[1] then
+      for i = 1, 4 do
+        q[i] = q.on:CreateTexture(nil, "OVERLAY")
+        q[i]:SetTexture(WHITE)
+      end
+    end
     local d, s = dist * px, size * px
     local c = cut * px
     local top = cut > 0 and c or s -- (where the upright lines begin)
@@ -311,8 +312,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
     local f = CreateFrame("Frame", name, parent or UIParent)
     f:SetFrameStrata("MEDIUM")
     f.main = Part(f)
-    f.off = Part(f)
-    f.off:Hide()
+    -- (its second part is made when two are shown first: ST.Layout)
     return f
   end
 
@@ -594,6 +594,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
     f.main:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
     f.alx = nil
     if two then
+      if not f.off then f.off = Part(f) end
       f.off:SetFrameLevel((f.main:GetFrameLevel() or 1) + (combined and 1 or 0))
       local oh = combined and Snap(math.max(3, h / 3), px, 2) or h
       Skin(f.off, w, oh, size, lk, combined)
@@ -609,7 +610,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
       end
       f.off:Show()
     else
-      f.off:Hide()
+      if f.off then f.off:Hide() end
       f:SetHeight(h)
     end
     ST.Align(f)
@@ -879,12 +880,12 @@ pfUI:RegisterModule("swing", "vanilla", function ()
     local none = "Interface\\Icons\\INV_Sword_04"
     if S("player").icon == "1" then
       b.player.main.icon:SetTexture(GetInventoryItemTexture("player", 16) or none)
-      b.player.off.icon:SetTexture(GetInventoryItemTexture("player", 17) or none)
+      if b.player.off then b.player.off.icon:SetTexture(GetInventoryItemTexture("player", 17) or none) end
     end
     if S("ranged").icon == "1" then
       local tex = GetInventoryItemTexture("player", 18) or "Interface\\Icons\\INV_Weapon_Bow_02"
       b.ranged.main.icon:SetTexture(tex)
-      b.ranged.off.icon:SetTexture(tex)
+      if b.ranged.off then b.ranged.off.icon:SetTexture(tex) end
     end
     if S("target").icon == "1" then
       if SetPortraitTexture and UnitExists("target") then SetPortraitTexture(b.target.main.icon, "target")
@@ -952,7 +953,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
       else NoMark(f.main.mark1) end
       if ST.PaladinShown(st, "gcd") then local r2, g2, b2, a2 = Col(pa.gcdcolor) Mark(f.main, f.main.mark2, 1.5, nil, st.mhSpeed, atRight, r2, g2, b2, a2, true, pad)
       else NoMark(f.main.mark2) end
-      if f.off:IsShown() then
+      if f.off and f.off:IsShown() then
         local ohp = (t - st.ohStart) / st.ohSpeed
         local or2, og, ob, oa = Col(set.offcolor)
         if set.colormode == "class" then or2, og, ob = ClassRGB(or2, og, ob) end
@@ -987,7 +988,7 @@ pfUI:RegisterModule("swing", "vanilla", function ()
       else
         Draw(f.main, elapsed / reload, cr, cg, cb, ca, text and "Reload", text and reload - elapsed or nil, reload, fills, t)
         local aim = st.aimStart and (t - st.aimStart) / .5 or (elapsed >= reload and (elapsed - reload) / .5 or 0)
-        Draw(f.off, aim, ar, ag, ab, aa, text and "Aim", nil, .5, fills, t)
+        if f.off then Draw(f.off, aim, ar, ag, ab, aa, text and "Aim", nil, .5, fills, t) end
       end
       -- Multi-Shot clip zone: starting one in the last half second before
       -- the aim delays the next Auto Shot

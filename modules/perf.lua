@@ -1,4 +1,4 @@
--- pfUI Octo :: performance (16 Nov 2026; user: "optimize this addon now whereever we can make the FPS as good as it
+if UpsiUI_Skip then return end -- pfUI Octo :: performance (16 Nov 2026; user: "optimize this addon now whereever we can make the FPS as good as it
 -- can possibly be it should not stutter in any raids all should be smooth max FPS. use DLLs where needed").
 --   smooth   the game's Lua (5.0) cleans its memory all at once, the whole game stopped while it walks every table -
 --            with pfQuest's database loaded that is a hitch you see, and it comes when memory has doubled, often
@@ -33,7 +33,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
   local function On(k) return G()[k] == "1" end
   local function Num(k, d) return tonumber(G()[k]) or d end
   local function Now() return GetTime and GetTime() or 0 end
-  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r performance: " .. t) end
+  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r performance: " .. t) end
   PF.cleans, PF.held = 0, false
   -- (27 Nov 2026, Lobo: the game ran out of its 4 GB on a boat) tighter defaults: 48 MB of garbage outside fights (was
   -- 64), a 450 MB ceiling (was 600). Players still on the old defaults are moved once; a value they picked stays.
@@ -74,7 +74,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
       if not PF.toldBig then
         PF.toldBig = true
         Say("your add-ons hold " .. math.floor(PF.live / 1024) .. " MB of Lua memory, more than the " .. Num("gcmax", 450) ..
-          " MB ceiling (Settings > Performance). Turning off add-ons you do not use (or pfQuest's database) frees the most.")
+          " MB ceiling (Settings > Performance). Turning off add-ons you do not use (or UpsiQuest's database) frees the most.")
       end
     end
     if kb >= ceiling and Now() - (PF.forcedAt or -1000) >= PF.FORCE_GAP then
@@ -128,7 +128,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     Say("|cffffaa33add-ons are holding " .. mb .. " MB of memory|r (the game has 4 GB for everything: world, textures, "
       .. "graphics and add-ons). If the game ever says \"Not enough memory\": turn off add-ons you do not use, check "
       .. "d3d9.textureMemory = 0 in dxvk.conf (Octo Installer 1.6.0+), and switch off overlays (Discord, AMD, Steam). "
-      .. "/pfperf shows what uses it.")
+      .. "/upsiperf shows what uses it.")
   end
 
   -- ---------------------------------------------------------------- raid graphics
@@ -200,13 +200,13 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     if name then return name end
     -- (17 Nov 2026) pfUI's own unnamed frames: the file and line that made them (profiler.lua notes them at load)
     local where = pfUI.prof and pfUI.prof.where and pfUI.prof.where[f]
-    if where then return "pfUI " .. where end
+    if where then return "UpsiUI " .. where end
     local p = f.GetParent and f:GetParent()
     local depth = 0
     while p and depth < 12 do
       -- (3 Dec 2026, Rag: "pfConfigGUI > Frame" at 73 ms a second) a script inside an options page names the page
       if p.octoPageKey then
-        return "pfUI options page '" .. p.octoPageKey .. "' > " .. (f.GetObjectType and f:GetObjectType() or "?")
+        return "UpsiUI options page '" .. p.octoPageKey .. "' > " .. (f.GetObjectType and f:GetObjectType() or "?")
       end
       local t, n = PF.tags[p], p.GetName and p:GetName()
       if t or n then return (t or n) .. " > " .. (f.GetObjectType and f:GetObjectType() or "?") end
@@ -226,7 +226,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
       local name = GetAddOnInfo(i)
       local ok, ms = pcall(_G.GetAddOnCPUUsage, i)
       if ok and tonumber(ms) and ms > 0 then table.insert(r.addons, { name, ms }) end
-      if name == "pfUI" and ok then r.pfui = ms end
+      if name == UpsiUI_Folder and ok then r.pfui = ms end
     end
     table.sort(r.addons, function(a, b) return a[2] > b[2] end)
     local parts = {}
@@ -252,11 +252,11 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     top = top or 10
     local out = {}
     local function Ms(v) return string.format("%.2f ms/s", v / r.secs) end
-    table.insert(out, "pfUI Octo: |cffffffff" .. Ms(r.pfui or 0) .. "|r over " .. math.floor(r.secs) .. " s")
+    table.insert(out, "UpsiUI: |cffffffff" .. Ms(r.pfui or 0) .. "|r over " .. math.floor(r.secs) .. " s")
     table.insert(out, "|cffffd24dAdd-ons|r")
     for i = 1, math.min(top, table.getn(r.addons)) do table.insert(out, "  " .. r.addons[i][1] .. "  " .. Ms(r.addons[i][2])) end
     if table.getn(r.parts) > 0 then
-      table.insert(out, "|cffffd24dParts of pfUI Octo|r")
+      table.insert(out, "|cffffd24dParts of UpsiUI|r")
       for i = 1, math.min(top, table.getn(r.parts)) do table.insert(out, "  " .. r.parts[i][1] .. "  " .. Ms(r.parts[i][2])) end
     end
     table.insert(out, "|cffffd24dBusiest frames|r")
@@ -1350,7 +1350,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
       .. (S.lframes == 0 and " (needs ClassicAPI)" or "") .. ", " .. S.mobs .. " mobs on OctoDoTs (" .. PF.STRESS_EVENTS
       .. " aura changes a second, adds dying and coming back)"
       .. (S.models > 0 and (", " .. S.models .. " characters, adds and AoE on screen (target a mob first: it becomes the boss)") or "")
-      .. ". /pfstress again stops it.")
+      .. ". /upsistress again stops it.")
   end
   function PF.StressStop(why)
     local s = PF.stress
@@ -1389,7 +1389,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     local function F(x, d) return string.format("%." .. (d or 0) .. "f", x or 0) end
     local good = r.lowest >= 30 and r.over100 <= 3
     return {
-      "|cff33ccffpfUI Octo|r stress test (" .. r.why .. ", " .. F(r.secs) .. " s" .. ((r.models or 0) > 0 and (", " .. r.models .. " characters on screen") or "") .. "): " .. (good and "|cff55ff55smooth|r" or "|cffff5555stutters|r"),
+      "|cff33b3ffUpsi|cffffffffUI|r stress test (" .. r.why .. ", " .. F(r.secs) .. " s" .. ((r.models or 0) > 0 and (", " .. r.models .. " characters on screen") or "") .. "): " .. (good and "|cff55ff55smooth|r" or "|cffff5555stutters|r"),
       "  FPS: |cffffffff" .. F(r.fps) .. "|r on average, lowest second |cffffffff" .. F(r.lowest) .. "|r; worst frame |cffffffff"
         .. F(r.worst) .. " ms|r, " .. r.over50 .. " frames over 50 ms, " .. r.over100 .. " over 100 ms"
         .. ((r.warm or 0) > 0 and ("; the start (loading everything, left out) " .. F(r.warm) .. " ms") or ""),
@@ -1524,11 +1524,11 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     C.perf.fightrec = on and "1" or "0"
     if PF.CanMeasure() and PF.profiling ~= on then PF.SetProfiling(on) return end
     if on then
-      Say("the fight recorder is on: every fight of " .. PF.REC_MIN .. " s or more is written down. Type /pfperf raid again when you are done.")
+      Say("the fight recorder is on: every fight of " .. PF.REC_MIN .. " s or more is written down. Type /upsiperf raid again when you are done.")
       if not PF.CanMeasure() then Say("(without ClassicAPI only the frame rate and memory, not which script was slow)") end
     else
       PF.RecStop()
-      Say("the fight recorder is off. /pfperf fights shows them.")
+      Say("the fight recorder is off. /upsiperf fights shows them.")
     end
   end
 
@@ -1541,7 +1541,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     if msg == "raid" then PF.RecSwitch(not PF.Recording()) return end
     if msg == "fights" then
       local list = pfUI_cache.fightrec or {}
-      if table.getn(list) == 0 then Say("no fights written down yet. /pfperf raid switches the recorder on.") return end
+      if table.getn(list) == 0 then Say("no fights written down yet. /upsiperf raid switches the recorder on.") return end
       Say("the last fights:")
       for _, e in ipairs(list) do DEFAULT_CHAT_FRAME:AddMessage("  " .. (e.when or "") .. "  " .. PF.RecLine(e)) end
       return
@@ -1549,7 +1549,7 @@ pfUI:RegisterModule("perf", "vanilla", function ()
     if msg == "reset" then PF.Reset() Say("numbers reset.") return end
     if msg == "clean" then PF.Clean("by hand") Say("memory cleaned: " .. (PF.last and PF.last.freed or 0) .. " KB freed.") return end
     if not PF.CanMeasure() then Say("measuring needs ClassicAPI.") return end
-    if not PF.profiling then Say("measuring is off - /pfperf on (reloads), play a while, then /pfperf.") return end
+    if not PF.profiling then Say("measuring is off - /upsiperf on (reloads), play a while, then /upsiperf.") return end
     for _, l in ipairs(PF.Lines(PF.Measure(), 8)) do DEFAULT_CHAT_FRAME:AddMessage(l) end
   end
 end)

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("tooltip", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("tooltip", "vanilla:tbc", function ()
   local rawborder, default_border = GetBorderSize()
 
   pfUI.tooltip = CreateFrame('Frame', "pfTooltip", GameTooltip)
@@ -46,7 +46,7 @@ pfUI:RegisterModule("tooltip", "vanilla:tbc", function ()
     if not (pfUI.unlock and pfUI.unlock:IsShown() and C.position["pfTooltipAnchor"]) then return end
     if C.tooltip.position ~= "free" then
       C.tooltip.position = "free"
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: " .. T["tooltips now show at the Tooltip Anchor (Tooltip page: Tooltip Anchor)."])
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. T["tooltips now show at the Tooltip Anchor (Tooltip page: Tooltip Anchor)."])
     end
   end
 
@@ -222,7 +222,7 @@ pfUI:RegisterModule("tooltip", "vanilla:tbc", function ()
     elseif MobHealthFrame then
       local index = (this.name or "") .. ":" .. (this.level or "")
       local ppp = MobHealth_PPP(index)
-      if perc and ppp and ppp > 0 and not UnitIsUnit("mouseover", "pet") then
+      if ppp and ppp > 0 and not UnitIsUnit("mouseover", "pet") then
         rhp = round(hp * ppp)
         rhpmax = round(100 * ppp)
         estimated = true
@@ -480,6 +480,7 @@ pfUI:RegisterModule("tooltip", "vanilla:tbc", function ()
     scanner:RegisterEvent("BANKFRAME_OPENED")
     scanner:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
     scanner:SetScript("OnEvent", function()
+      if event == "UNIT_INVENTORY_CHANGED" and arg1 ~= "player" then return end
       if event == "BANKFRAME_OPENED" or event == "PLAYERBANKSLOTS_CHANGED" then this.bank = true end
       if event == "BAG_UPDATE" and BankFrame and BankFrame:IsShown() then this.bank = true end
       -- (bags change in bursts: one scan half a second after the last change)

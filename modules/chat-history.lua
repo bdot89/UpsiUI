@@ -1,4 +1,4 @@
-pfUI:RegisterModule("chat-history", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("chat-history", "vanilla:tbc", function ()
   -- pfUI Octo :: chat history (23 Nov 2026; user: "chat history possible with a possible 30day roll ... open up old
   -- whispers in a drop down menu it shows history of whispers. We can look into guild chat history etc and raid chat
   -- easy make a really good navigation system ... use the bar we had and add to it").
@@ -123,9 +123,49 @@ pfUI:RegisterModule("chat-history", "vanilla:tbc", function ()
     for _, k in ipairs(CH.KINDS) do
       if s[k.key] then s[k.key] = Trim(s[k.key], max) end
     end
+    local old = CH.OldWhispers()
     for name, list in pairs(s.w) do
       local kept = Trim(list, math.max(50, math.floor(max / 4)))
-      if table.getn(kept) == 0 then s.w[name] = nil else s.w[name] = kept end
+      if table.getn(kept) > 0 then s.w[name] = kept else
+        s.w[name] = nil
+        -- (too old for the history: the whisper window keeps its last lines a while longer, as it always did)
+        if not (old and old[name]) then
+          local n, last = table.getn(list), {}
+          for i = math.max(1, n - (tonumber(C.chat.whisper and C.chat.whisper.history) or 50) + 1), n do
+            local t, who, text = CH.Unpack(list[i])
+            if t then table.insert(last, { t = t, dir = string.sub(who or "", 1, 1) == ">" and "out" or "in", msg = text }) end
+          end
+          if table.getn(last) > 0 then
+            old = old or CH.OldWhispers(true)
+            old[name] = last
+          end
+        end
+      end
+    end
+  end
+
+  -- the whisper window's own store
+  function CH.OldWhispers(make)
+    local key = (ME or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
+    if make then
+      pfUI_cache.whispers = pfUI_cache.whispers or {}
+      pfUI_cache.whispers[key] = pfUI_cache.whispers[key] or {}
+    end
+    return pfUI_cache.whispers and pfUI_cache.whispers[key]
+  end
+  -- (24 Dec 2026: every whisper was saved twice, once here and once by the whisper window, each line a table of its own)
+  -- the window's copy of a line that stands here goes; lines only it has stay
+  function CH.DropDoubles()
+    local s, old = CH.Store(), CH.OldWhispers()
+    for name, list in pairs(old or {}) do
+      if type(list) == "table" and s.w[name] then
+        local have, rest = {}, {}
+        for _, line in ipairs(s.w[name]) do have[line] = true end
+        for _, e in ipairs(list) do
+          if not (e.msg and have[CH.Pack(e.t or 0, (e.dir == "out" and ">" or "<") .. name, e.msg)]) then table.insert(rest, e) end
+        end
+        if table.getn(rest) == 0 then old[name] = nil else old[name] = rest end
+      end
     end
   end
 
@@ -178,6 +218,7 @@ pfUI:RegisterModule("chat-history", "vanilla:tbc", function ()
       if not CH.pruned then
         CH.pruned = true
         CH.ImportWhispers()
+        CH.DropDoubles()
         CH.Prune()
       end
       return

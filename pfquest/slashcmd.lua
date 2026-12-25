@@ -21,7 +21,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
     return
   end
   if input == "" or input == nil or string.lower(input) == "help" then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffQuest (v" .. pfQuestConfig.version .. "):")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffQuest (v" .. pfQuestConfig.version .. "):")
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff |cffcccccc - " .. pfQuest_Loc["Show database interface"] .. " (/db help: this list)")
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff lock |cffcccccc - " .. pfQuest_Loc["Lock map tracker"])
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff tracker |cffcccccc - " .. pfQuest_Loc["Show map tracker"])
@@ -61,7 +61,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
     DEFAULT_CHAT_FRAME:AddMessage(
       "|cff33ffcc/db|cffffffff query |cffcccccc - " .. pfQuest_Loc["Query the server for completed quests"]
     )
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff version |cffcccccc - Show loaded pfQuest versions")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff version |cffcccccc - Show loaded UpsiQuest versions")
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc/db|cffffffff api |cffcccccc - Show optional API support")
     return
   end
@@ -85,12 +85,10 @@ SlashCmdList["PFDB"] = function(input, editbox)
 
   -- argument: version
   if arg1 == "version" then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffQuest base: |cff66ccffv" .. tostring(pfQuestConfig.version or "unknown") .. "|r")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffQuest base: |cff66ccffv" .. tostring(pfQuestConfig.version or "unknown") .. "|r")
 
-    if pfDB and pfDB["quests"] and pfDB["quests"]["data-turtle"] then
-      local turtleVersion = pfQuestOctoMeta("pfQuest-turtle", "Version") or "unknown"
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffQuest Turtle: |cff66ccffv" .. tostring(turtleVersion) .. "|r")
-    end
+    local turtleVersion = pfQuestOctoMeta("pfQuest-turtle", "Version") or "unknown"
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffQuest Turtle: |cff66ccffv" .. tostring(turtleVersion) .. "|r")
     return
   end
 
@@ -98,7 +96,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
   if arg1 == "api" then
     local optional = pfQuestCompat.optional or {}
     DEFAULT_CHAT_FRAME:AddMessage(
-      "|cff33ffccpf|cffffffffQuest optional APIs: ClassicAPI=" .. tostring(optional.classicapi and true or false)
+      "|cff33b3ffUpsi|cffffffffQuest optional APIs: ClassicAPI=" .. tostring(optional.classicapi and true or false)
       .. " (nameplates=" .. tostring(optional.nameplates and true or false) .. ")"
       .. ", HearthDB=" .. tostring(optional.hearthdb and true or false)
     )
@@ -109,7 +107,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
   if arg1 == "debug" then
     pfQuest_config.debug = not pfQuest_config.debug
     DEFAULT_CHAT_FRAME:AddMessage(
-      "|cff33ffccpf|cffffffffQuest Debug Mode: " .. (pfQuest_config.debug and "|cff33ff33ON" or "|cffff3333OFF")
+      "|cff33b3ffUpsi|cffffffffQuest Debug Mode: " .. (pfQuest_config.debug and "|cff33ff33ON" or "|cffff3333OFF")
     )
     pfQuest:Debug("Debug Mode Changed")
     return
@@ -164,7 +162,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
     -- show available lists
     if not list or list == "" then
       local available = nil
-      for list in pairs(pfDB["meta"]) do
+      for list in pairs(pfQuestPack.meta) do
         available = (available and available .. ", " or "") .. '"|cff33ffcc' .. list .. '|r"'
       end
 
@@ -179,7 +177,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
 
     -- clean all tracking results
     if commandlist[2] == "clean" then
-      for list in pairs(pfDB["meta"]) do
+      for list in pairs(pfQuestPack.meta) do
         pfDatabase:TrackMeta(list, false)
       end
 
@@ -352,7 +350,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
   if arg1 == "lock" then
     pfQuest_config.lock = not pfQuest_config.lock
     DEFAULT_CHAT_FRAME:AddMessage(
-      "|cff33ffccpf|cffffffffQuest Tracker: " .. (pfQuest_config.lock and "Locked" or "Unlocked")
+      "|cff33b3ffUpsi|cffffffffQuest Tracker: " .. (pfQuest_config.lock and "Locked" or "Unlocked")
     )
     return
   end
@@ -386,7 +384,7 @@ SlashCmdList["PFDB"] = function(input, editbox)
 
   -- argument: locale
   if arg1 == "locale" then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. pfQuest_Loc["Locales"] .. "|r:" .. pfDatabase.dbstring)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. pfQuest_Loc["Locales"] .. "|r: English")
     return
   end
 

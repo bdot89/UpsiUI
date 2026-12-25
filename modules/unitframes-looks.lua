@@ -1,4 +1,4 @@
-pfUI:RegisterModule("unitframes-looks", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("unitframes-looks", "vanilla:tbc", function ()
   -- pfUI Octo :: the Looks cards of the Unit Frames page (user, 10 Dec 2026: "add a reset back to standard frame option
   -- ... HIGH QUALITY normal frames ... with an optional player portrait available. Make sure this window is very simple",
   -- then: "all the options and art for them should be in ONE PLACE"). Pick a look, Portrait, Health bar colour. They
@@ -12,7 +12,7 @@ pfUI:RegisterModule("unitframes-looks", "vanilla:tbc", function ()
 
   local LK = {}
   pfUI.ufLooks = LK
-  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: " .. text) end
+  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. text) end
   local function Go(fn)
     fn(UF.Picked())
     if LK.Paint then LK.Paint() end

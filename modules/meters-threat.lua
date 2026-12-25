@@ -1,4 +1,4 @@
-pfUI:RegisterModule("meters-threat", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("meters-threat", "vanilla", function ()
   -- pfUI Octo threat meter data. The numbers come from the server, asked
   -- the way the TWThreat addon asks (written fresh here: TWThreat has no
   -- licence): every 0.5 s, while you are in a group and your target is a
@@ -919,7 +919,7 @@ pfUI:RegisterModule("meters-threat", "vanilla", function ()
     -- shown at once when the last redraw was a while ago, else at the next one
     local now = GetTime()
     if now >= (TH.drawAt or 0) and M.RefreshThreat then
-      TH.drawAt = now + TH.DRAW
+      TH.drawAt, TH.drewAt = now + TH.DRAW, now
       M.RefreshThreat()
     else
       TH.drawNow = true
@@ -1494,10 +1494,10 @@ pfUI:RegisterModule("meters-threat", "vanilla", function ()
     if n then
       C.meters.threatwarn = tostring(math.max(10, math.min(150, tonumber(n))))
       if r == "pull" or r == "1" or r == "2" or r == "3" then C.meters.threatref = r end
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r threat cap: " .. TH.CapText())
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r threat cap: " .. TH.CapText())
       return
     end
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI Octo|r threat: " .. TH.StatusLine() .. "  Cap: " .. TH.CapText() ..
-      " (/pfthreat 70 2 to change).")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r threat: " .. TH.StatusLine() .. "  Cap: " .. TH.CapText() ..
+      " (/upsithreat 70 2 to change).")
   end
 end)

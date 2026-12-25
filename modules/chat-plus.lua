@@ -1,4 +1,4 @@
-pfUI:RegisterModule("chat-plus", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("chat-plus", "vanilla:tbc", function ()
   -- pfUI Octo :: chat phase 2 (docs\chat-spec.md, 23 Oct 2026; Prat's
   -- features as the model - Prat is GPL-3, its option names were read,
   -- nothing copied). On top of pfUI's chat:
@@ -121,6 +121,7 @@ pfUI:RegisterModule("chat-plus", "vanilla:tbc", function ()
       if now < (this.groupAt or 0) then return end
       this.groupAt = now + 1
     end
+    if event == "PLAYER_TARGET_CHANGED" then Learn("target") return end
     Learn("player") Learn("target") Learn("mouseover")
     for i = 1, GetNumPartyMembers() do Learn("party" .. i) end
     for i = 1, GetNumRaidMembers() do Learn("raid" .. i) end
@@ -352,7 +353,7 @@ pfUI:RegisterModule("chat-plus", "vanilla:tbc", function ()
 
   -- ---------------------------------------------------------------- slash commands
 
-  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: " .. text) end
+  local function Say(text) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. text) end
   -- /tt message: whisper your target
   _G.SLASH_OCTOTT1, _G.SLASH_OCTOTT2 = "/tt", "/telltarget"
   _G.SlashCmdList.OCTOTT = function(msg)

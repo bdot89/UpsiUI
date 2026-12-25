@@ -1,4 +1,4 @@
--- pfUI Octo :: text (10 Dec 2026, user: "I want text options ... change all the text where we want to in all our
+if UpsiUI_Skip then return end -- pfUI Octo :: text (10 Dec 2026, user: "I want text options ... change all the text where we want to in all our
 -- frames, easy to do ... all at once or just one at a time, 3d fonts normal fonts").
 --
 -- About 100 files set their own fonts. Instead of a setting in each, this file knows every PLACE of the UI (the
@@ -36,7 +36,7 @@ pfUI:RegisterModule("text-engine", "vanilla:tbc", function ()
     { "minimap",    "Minimap",           "rest",  { "^pfMinimap", "^pfFarm", "^pfGather", "^Minimap" } },
     { "tooltip",    "Tooltip",           "rest",  { "^GameTooltip", "^ItemRefTooltip", "^ShoppingTooltip", "^pfGameTooltip", "^pfTooltip" } },
     { "bags",       "Bags and loot",     "rest",  { "^pfBag", "^pfBank", "^pfUIBag", "^pfLoot", "^pfAutoLoot" } },
-    { "windows",    "pfUI's other parts", "rest", { "^pf" } },
+    { "windows",    "UpsiUI's other parts", "rest", { "^pf" } },
     { "game",       "The game's own windows", "rest", {} },
   }
   -- never touched: the options themselves, layout mode, the colour picker, games

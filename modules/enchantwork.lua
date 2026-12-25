@@ -1,4 +1,4 @@
-pfUI:RegisterModule("enchantwork", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("enchantwork", "vanilla", function ()
   -- pfUI Octo :: enchant requests (18 Dec 2026; Bread on Discord: "are there any known addons that search world chat for
   -- LF Enchanter and compare the request to your known recipes?"; user: "Build it").
   -- Reads the chat you get anyway. A line that asks for an enchant is held against the recipes this character knows
@@ -330,7 +330,7 @@ pfUI:RegisterModule("enchantwork", "vanilla", function ()
       E.heard[who] = t
       if not (On("nocombat") and UnitAffectingCombat("player")) then E.Sound() end
       if On("chat") and not sample then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r enchant request: |Hplayer:" .. who .. "|h[" .. who .. "]|h "
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r enchant request: |Hplayer:" .. who .. "|h[" .. who .. "]|h "
           .. (r.general and "wants an enchanter" or E.Names(r.can)))
       end
     end

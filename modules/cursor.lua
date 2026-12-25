@@ -1,4 +1,4 @@
-pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
   -- pfUI Octo :: cursor ring + player crosshair (5 Dec 2026; Deathanu on Discord: "Is it possible for features like cursor
   -- ring and player crosshair?", user: "look how other cursor rings work in addons copy how they both work into ours").
   -- Own code; the features follow what the popular ones do (Ultimate Mouse Cursor, Cursor Options, CursorCooldown,
@@ -16,7 +16,7 @@ pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
   pfUI.crosshair = pfUI.crosshair or {}
   local CR, CH = pfUI.cursor, pfUI.crosshair
   local LC = pfUI.api and pfUI.api.libclient
-  local IMG = "Interface\\AddOns\\pfUI\\img\\cursor\\"
+  local IMG = pfUI_DIR .. "img\\cursor\\"
   local SEGS = 72
   -- the ring's outer edge in the texture (44 px of 128) as a share of the frame, shown through a turned square that
   -- stays inside the texture (see Turn)
@@ -57,13 +57,6 @@ pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
     R.base = R.f:CreateTexture(nil, "BACKGROUND")
     R.base:SetAllPoints(R.f)
     Turn(R.base, 0)
-    for i = 1, SEGS do
-      local t = R.f:CreateTexture(nil, "ARTWORK")
-      t:SetAllPoints(R.f)
-      Turn(t, (i - .5) * 360 / SEGS)
-      t:Hide()
-      R.segs[i] = t
-    end
     R.spark = R.f:CreateTexture(nil, "OVERLAY")
     R.spark:SetTexture(IMG .. "dot")
     R.spark:SetBlendMode("ADD")
@@ -80,7 +73,7 @@ pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
     if R.thick ~= thick then
       R.thick = thick
       R.base:SetTexture(IMG .. "ring" .. thick)
-      for i = 1, SEGS do R.segs[i]:SetTexture(IMG .. "seg" .. thick) end
+      for _, t in ipairs(R.segs) do t:SetTexture(IMG .. "seg" .. thick) end
     end
     -- the ring's middle line, for the spark
     local w = ({ 4.5, 7.5, 12 })[thick] / 44 * radius
@@ -89,21 +82,38 @@ pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
   end
 
   function CR.RingColor(R, r, g, b, a)
-    for i = 1, SEGS do R.segs[i]:SetVertexColor(r, g, b, a) end
+    R.col = R.col or {}
+    R.col[1], R.col[2], R.col[3], R.col[4] = r, g, b, a
+    for _, t in ipairs(R.segs) do t:SetVertexColor(r, g, b, a) end
     R.spark:SetVertexColor(r, g, b, a)
+  end
+
+  -- (24 Dec 2026) the 72 pieces are made when the ring first fills, not at every login for a ring that is never seen
+  local function Pieces(R)
+    local c = R.col
+    for i = 1, SEGS do
+      local t = R.f:CreateTexture(nil, "ARTWORK")
+      t:SetAllPoints(R.f)
+      Turn(t, (i - .5) * 360 / SEGS)
+      if R.thick then t:SetTexture(IMG .. "seg" .. R.thick) end
+      if c then t:SetVertexColor(c[1], c[2], c[3], c[4]) end
+      t:Hide()
+      R.segs[i] = t
+    end
   end
 
   -- frac 0-1 filled clockwise from the top; nil = empty
   function CR.RingFill(R, frac, spark)
     if not frac or frac <= 0 then
       if R.n ~= 0 then
-        for i = 1, SEGS do R.segs[i]:Hide() end
+        for _, t in ipairs(R.segs) do t:Hide() end
         R.n = 0
       end
       R.spark:Hide()
       return
     end
     if frac > 1 then frac = 1 end
+    if not R.segs[1] then Pieces(R) end
     local exact = frac * SEGS
     local n = math.floor(exact)
     if n ~= R.n then
@@ -581,7 +591,7 @@ pfUI:RegisterModule("cursor", "vanilla:tbc", function ()
   end
 
   -- ---------------------------------------------------------------- slash commands
-  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: " .. t) end
+  local function Say(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. t) end
   local function OpenPage()
     local O = pfUI.octoui and pfUI.octoui.Options
     if O and O.Open then O:Open("qolcursor") end

@@ -1,4 +1,4 @@
-pfUI:RegisterModule("panel", "vanilla:tbc", function()
+if UpsiUI_Skip then return end pfUI:RegisterModule("panel", "vanilla:tbc", function()
   -- initialize gold cache if not yet happened
   pfUI_cache["gold"] = pfUI_cache["gold"] or {}
 
@@ -250,11 +250,20 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       end)
     end
 
+    -- (24 Dec 2026) is this field on one of the panels? The bags were counted after every change, up to eight times
+    -- over, for fields nobody had picked
+    local function Shown(entry)
+      local p = C.panel
+      return p.left.left == entry or p.left.center == entry or p.left.right == entry or p.right.left == entry
+        or p.right.center == entry or p.right.right == entry or p.other.minimap == entry
+    end
+
     do -- Bagspace
       local widget = CreateFrame("Frame", "pfPanelWidgetBag", UIParent)
       widget:RegisterEvent("PLAYER_ENTERING_WORLD")
       widget:RegisterEvent("BAG_UPDATE")
       widget:SetScript("OnEvent", function()
+        if not Shown("bagspace") then return end
         local maxslots = 0
         local usedslots = 0
 
@@ -407,11 +416,10 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
 
         local all = GetNumGuildMembers()
         local playerzone = GetRealZoneText()
-        local off = FauxScrollFrame_GetOffset(GuildListScrollFrame)
         local left, field, init
 
         for i=1, all do
-          local name, _, _, level, class, zone, _, _, online = GetGuildRosterInfo(off + i)
+          local name, _, _, level, class, zone, _, _, online = GetGuildRosterInfo(i)
           if online then
             if not init then
               GameTooltip_SetDefaultAnchor(GameTooltip, this)
@@ -443,6 +451,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       end
       widget.Click = function() ToggleFriendsFrame(3) end
       widget:SetScript("OnEvent", function()
+        if not Shown("guild") then return end
         if GetGuildInfo("player") then
           local count = 0
           for i = 1, GetNumGuildMembers() do
@@ -575,10 +584,11 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
         end
       end
       widget:SetScript("OnEvent", function()
+        if not Shown("ammo") or (event == "UNIT_INVENTORY_CHANGED" and arg1 ~= "player") then return end
         if not GetInventoryItemQuality("player", 0) then
           pfUI.panel:OutputPanel("ammo", AMMOSLOT .. ": -")
         else
-          pfUI.panel:OutputPanel("ammo", AMMOSLOT .. ": " .. GetInventoryItemCount("player", 0), tooltip)
+          pfUI.panel:OutputPanel("ammo", AMMOSLOT .. ": " .. GetInventoryItemCount("player", 0), widget.Tooltip)
         end
       end)
     end
@@ -589,7 +599,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       widget:RegisterEvent("BAG_UPDATE")
       widget:SetScript("OnEvent", function()
         local _, class = UnitClass("player")
-        if class == "WARLOCK" then
+        if class == "WARLOCK" and Shown("soulshard") then
           local count = pfUI.api.GetItemCount(T["Soul Shard"])
           pfUI.panel:OutputPanel("soulshard", T["Soulshards"] .. ": " .. count)
         end
@@ -611,7 +621,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       widget:RegisterEvent("BAG_UPDATE")
       widget:SetScript("OnEvent", function()
         local _, class = UnitClass("player")
-        if class == "ROGUE" then
+        if class == "ROGUE" and Shown("flashpowder") then
           local count = pfUI.api.GetItemCount(T["Flash Powder"])
           pfUI.panel:OutputPanel("flashpowder", T["Flash Powder"] .. ": " .. count)
         end
@@ -624,7 +634,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       widget:RegisterEvent("BAG_UPDATE")
       widget:SetScript("OnEvent", function()
         local _, class = UnitClass("player")
-        if class == "ROGUE" then
+        if class == "ROGUE" and Shown("thistletea") then
           local count = pfUI.api.GetItemCount(T["Thistle Tea"])
           pfUI.panel:OutputPanel("thistletea", T["Thistle Tea"] .. ": " .. count)
         end
@@ -637,7 +647,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
       widget:RegisterEvent("BAG_UPDATE")
       widget:SetScript("OnEvent", function()
         local _, class = UnitClass("player")
-        if class == "ROGUE" then
+        if class == "ROGUE" and Shown("blindpowder") then
           local count = pfUI.api.GetItemCount(T["Blinding Powder"])
           pfUI.panel:OutputPanel("blindpowder", T["Blinding Powder"] .. ": " .. count)
         end
@@ -1028,7 +1038,7 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
   -- window n in the panel (on) or floating (off); false when the panel is full
   function pfUI.panel.ArrowDock(n, on)
     if on and not pfUI.panel.ArrowDocks(n) and table.getn(pfUI.panel.ArrowMeters()) >= pfUI.panel.ARROWMAX then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r meters: the bottom panel holds " .. pfUI.panel.ARROWMAX
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r meters: the bottom panel holds " .. pfUI.panel.ARROWMAX
         .. " windows - set one of them to Floating first.")
       return false
     end
@@ -1262,28 +1272,56 @@ pfUI:RegisterModule("panel", "vanilla:tbc", function()
     bar:SetPoint("TOP", above, "BOTTOM", 0, -2*default_border)
     bar:SetFrameStrata("MEDIUM")
     bar:SetHeight(26)
-    local x = 2
-    for i = 1, table.getn(names) do
-      local button = _G[names[i]]
-      if button then
-        local w = names[i] == "KeyRingButton" and 10 or 22
-        button:SetParent(bar)
-        button:ClearAllPoints()
-        button:SetPoint("LEFT", bar, "LEFT", x, 0)
-        button:SetScale(1)
-        button:SetWidth(w)
-        button:SetHeight(22)
-        local icon = _G[names[i] .. "IconTexture"]
-        if icon then icon:SetTexCoord(.08, .92, .08, .92) end
-        local nt = _G[names[i] .. "NormalTexture"]
-        if nt then nt:SetAlpha(0) end
-        -- a frame moved out of a hidden parent needs Hide()+Show() on 1.12
-        button:Hide()
-        button:Show()
-        x = x + w + 2
-      end
+    -- a button's icon, its ring and its size: in our bar, or as the game made it
+    local function Dress(name, button, w, h, cut, alpha)
+      button:SetScale(1)
+      button:SetWidth(w)
+      button:SetHeight(h)
+      local icon, nt = _G[name .. "IconTexture"], _G[name .. "NormalTexture"]
+      if icon then icon:SetTexCoord(cut, 1 - cut, cut, 1 - cut) end
+      if nt then nt:SetAlpha(alpha) end
     end
-    bar:SetWidth(x)
+    function bar.Fill()
+      local x = 2
+      for i = 1, table.getn(names) do
+        local button = _G[names[i]]
+        if button then
+          local w = names[i] == "KeyRingButton" and 10 or 22
+          button:SetParent(bar)
+          button:ClearAllPoints()
+          button:SetPoint("LEFT", bar, "LEFT", x, 0)
+          Dress(names[i], button, w, 22, .08, 0)
+          -- a frame moved out of a hidden parent needs Hide()+Show() on 1.12
+          button:Hide()
+          button:Show()
+          x = x + w + 2
+        end
+      end
+      bar:SetWidth(x)
+    end
+    -- (25 Dec 2026, user's picture: the bags in a loose strip, five empty holes on the gryphon bar) Blizzard's bar is in
+    -- use: its bag buttons back in their slots. Places and sizes from MainMenuBarBagButtons.xml.
+    function bar.Return()
+      local home = _G.MainMenuBarArtFrame or _G.MainMenuBar
+      if not home then return end
+      for i = 1, table.getn(names) do
+        local name = names[i]
+        local button = _G[name]
+        if button then
+          local keys = name == "KeyRingButton"
+          button:SetParent(home)
+          button:ClearAllPoints()
+          if i == 1 then button:SetPoint("BOTTOMRIGHT", home, "BOTTOMRIGHT", -6, 2)
+          else button:SetPoint("RIGHT", _G[names[i - 1]], "LEFT", -5, 0) end
+          Dress(name, button, keys and 18 or 37, keys and 39 or 37, 0, 1)
+          button:Hide()
+          if not keys then button:Show() end
+        end
+      end
+      -- (the key ring shows by the game's own rule: once you have a key)
+      if type(_G.MainMenuBar_UpdateKeyRing) == "function" then pcall(_G.MainMenuBar_UpdateKeyRing) end
+    end
+    bar.Fill()
     CreateBackdrop(bar, default_border)
     UpdateMovable(bar)
   end

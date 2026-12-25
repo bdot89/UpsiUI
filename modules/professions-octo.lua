@@ -1,4 +1,4 @@
-pfUI:RegisterModule("professions-octo", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("professions-octo", "vanilla", function ()
   -- pfUI Octo :: the profession windows (24 Nov 2026; user with the Forever client's profession window: "background art
   -- work in all that resemble the page ... the enchanting page"; Wolfahrt: on Enchanting a "Search" box sat on the
   -- recipe list). OctoWoW's client adds a search box and two filter ticks (have materials / skill-ups) to both windows
@@ -61,11 +61,11 @@ pfUI:RegisterModule("professions-octo", "vanilla", function ()
       local ms = t0 and (debugprofilestop() - t0) or 0
       if ms > PO.FUSE then
         PO.blown[name] = true
-        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cff33ccffpfUI|r: the profession window's |cffffd24d%s|r took %d ms - switched "
+        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cff33b3ffUpsi|cffffffffUI|r: the profession window's |cffffd24d%s|r took %d ms - switched "
           .. "off until the next reload so the game does not freeze. Please tell us (it names the part to fix).", name, ms))
       end
       if not ok and DEFAULT_CHAT_FRAME and C.global and C.global.errors == "1" then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffff5555pfUI " .. name .. ": " .. tostring(err))
+        DEFAULT_CHAT_FRAME:AddMessage("|cffff5555UpsiUI " .. name .. ": " .. tostring(err))
       end
     end
   end

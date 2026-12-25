@@ -1,4 +1,4 @@
-pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
   local localversion  = tonumber(pfUI.version.major*10000 + pfUI.version.minor*100 + pfUI.version.fix)
   local loginchannels = { "BATTLEGROUND", "RAID", "GUILD" }
   local groupchannels = { "BATTLEGROUND", "RAID" }
@@ -17,13 +17,13 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
   -- (3 Dec 2026, user: "make sure launcher link is working as it should perfectly with any link we put in")
   -- OctoLauncher's Add custom git addon (read from its app.asar: toGitUrl / isAllowedGitUrl / checkGitUrl) takes
   -- https only, on github.com, gitlab.com, gitea.com, codeberg.org or octowow.st (and their subdomains), adds .git,
-  -- and names the addon FOLDER after the link's last part. So ".../pfUI-Octo" or ".../pfUI/tree/octo" installs into a
+  -- and names the addon FOLDER after the link's last part. So ".../UpsiUI-main" or ".../UpsiUI/tree/octo" installs into a
   -- wrong folder that never loads, and "http://" or a missing "https://" is refused. LauncherLink turns whatever link
   -- we put in (the toc's X-Octo-Launcher, or the default) into the one form that works, or nil.
   local LAUNCHER_HOSTS = { "github.com", "gitlab.com", "gitea.com", "codeberg.org", "octowow.st" }
-  local LAUNCHER_DEFAULT = "https://github.com/bdot89/pfUI"
+  local LAUNCHER_DEFAULT = "https://github.com/bdot89/UpsiUI"
   local function LauncherLink(raw, folder)
-    folder = folder or "pfUI"
+    folder = folder or "UpsiUI" -- (whatever folder this copy runs from: the link is the new one, folder.lua brings the settings over)
     local s = string.gsub(tostring(raw or ""), "^%s+", "")
     s = string.gsub(s, "%s+$", "")
     if s == "" or string.find(s, "%s") then return nil end
@@ -59,10 +59,10 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
     if not owner or not repo then return nil end
     repo = string.gsub(repo, "%.[gG][iI][tT]$", "")
     if string.lower(repo) ~= string.lower(folder) then return nil end
-    -- (GitHub, GitLab, Codeberg and Gitea clone a repo name in any case; the folder must be exactly pfUI)
+    -- (GitHub, GitLab, Codeberg and Gitea clone a repo name in any case; the folder must be exactly UpsiUI)
     return "https://" .. host .. "/" .. owner .. "/" .. folder
   end
-  local tocLink = GetAddOnMetadata and GetAddOnMetadata("pfUI", "X-Octo-Launcher")
+  local tocLink = GetAddOnMetadata and GetAddOnMetadata(UpsiUI_Folder, "X-Octo-Launcher")
   pfUI.octoUpdate = {
     -- the link OctoLauncher takes (Addons > Add custom git addon); every pfUI Octo link to the launcher
     -- (this window, the About page) is this one. Change it in pfUI.toc: ## X-Octo-Launcher
@@ -109,6 +109,7 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
       for i = U.MAX + 1, table.getn(list) do s[list[i][1]] = nil end
     end
   end
+  U.Prune()
   function U.Heard(name, version)
     if not name or name == "" then return end
     local _, _, short = string.find(name, "^([^%-]+)")
@@ -525,7 +526,7 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
 
     f.title = Font(f, 15, ar + (1 - ar) * .3, ag + (1 - ag) * .3, ab + (1 - ab) * .3)
     f.title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, 0)
-    f.title:SetText(T["A new pfUI Octo is out"])
+    f.title:SetText(T["A new UpsiUI is out"])
     f.versions = Font(f, 11, .75, .77, .8)
     f.versions:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 10, 0)
 
@@ -551,7 +552,7 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
       .. "|cffffd24d2.|r " .. T["OctoLauncher: Addons > Add custom git addon, paste it, add."] .. "\n"
       .. "|cffffd24d3.|r " .. T["The launcher installs it and keeps it up to date from then on. Restart the game after."] .. "\n"
       -- (12 Dec 2026, user: a pop-up "to tell them to update addon and dlls") new pfUI versions often need new DLLs
-      .. "|cffffd24d4.|r " .. T["Then update your DLLs too: close the game and run the Octo Installer (or Install pfUI Octo DLLs.bat in the pfUI folder)."])
+      .. "|cffffd24d4.|r " .. T["Then update your DLLs too: close the game and run the Octo Installer (or Install UpsiUI DLLs.bat in the pfUI folder)."])
 
     local box = CreateFrame("EditBox", "pfOctoUpdateLink", f)
     f.box = box
@@ -638,7 +639,7 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
       this:SetBackdropColor(.9 * .35, .3 * .35, .3 * .35, 1)
       GameTooltip:SetOwner(this, "ANCHOR_TOP")
       GameTooltip:SetText(T["Quiet for a day."], 1, 1, 1)
-      GameTooltip:AddLine(T["While pfUI Octo is out of date, this reminder still comes once a day. An even newer version shows at once."], .8, .82, .86, 1)
+      GameTooltip:AddLine(T["While UpsiUI is out of date, this reminder still comes once a day. An even newer version shows at once."], .8, .82, .86, 1)
       GameTooltip:Show()
     end)
     f:Hide()
@@ -857,8 +858,8 @@ pfUI:RegisterModule("updatenotify", "vanilla:tbc", function ()
       local newer = pfUI.octoUpdate.Newer()
       if newer and not this.octoshown then
         this.octoshown = true
-        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffpfUI Octo|r: " .. string.format(T["version %s is out (you have %s)."], newer, pfUI.version.octo)
-          .. " " .. T["Type /octoupdate (or open /pfui > About) for the link for the OctoWoW launcher."])
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: " .. string.format(T["version %s is out (you have %s)."], newer, pfUI.version.octo)
+          .. " " .. T["Type /octoupdate (or open /upsiui > About) for the link for the OctoWoW launcher."])
       end
     end
 

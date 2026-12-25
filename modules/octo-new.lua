@@ -1,4 +1,4 @@
--- pfUI Octo :: new options are marked NEW, and new features start OFF on an existing install.
+if UpsiUI_Skip then return end -- pfUI Octo :: new options are marked NEW, and new features start OFF on an existing install.
 -- (3 Dec 2026, dennis on Discord: "most new features should be an opt in instead of being turned on by default - at
 -- least on existing installs - since every time i update there is something new i potentially have to turn off";
 -- user: "add a 'New' glow and text over them until they have clicked them even if its in a menu somewhere the new
@@ -22,8 +22,18 @@ local N = pfUI.octonew
 
 N.LIST = N.LIST or {}
 local SEED = {
+  { id = "charfree", page = "stgeneral", card = "Character window", label = "Move freely", ver = "2.0.0",
+    text = "The character window sits beside other game windows again; Move freely keeps the old free window (Settings > General)." },
+  { id = "foreverlayouts", page = "foreverlayouts", ver = "2.0.0",
+    text = "Forever layouts: one for each class and nine for everyone, each with its own places and its own look." },
+  { id = "foreverclassic", page = "foreverclassic", ver = "2.0.0", text = "Forever Classic layouts: Blizzard's own portraits, map and buffs in Forever's calm order." },
+  { id = "classiclayouts", page = "classiclayouts", ver = "2.0.0", text = "Classic layouts: Blizzard's own frames and gryphon bar in eight new arrangements." },
+  { id = "cthitdelay", page = "ctgeneral", label = "Delay my hits", card = "Letters, size and speed", ver = "2.0.0",
+    text = "Delay my hits: your damage numbers wait a moment, so they land with the swing (Combat Text)." },
+  { id = "threatcalm", page = "thwindow", card = "Info lines", label = "Calm bars", ver = "2.0.0",
+    text = "Threat window: number 1 has a fixed place with number 2 right under it, the pull and DoTs lines share a slim panel at the top. Calm bars off = the full colours again." },
   { id = "firststeps", page = "home", card = "First steps", label = "First steps", ver = "1.7.25",
-    text = "First steps: five short steps that show how pfUI Octo works (Home, or /pfui tutorial)." },
+    text = "First steps: five short steps that show how UpsiUI works (Home, or /upsiui tutorial)." },
   { id = "memorymap", page = "stperf", label = "Memory map", ver = "1.7.22",
     text = "Memory map: every add-on as a block, as big as the memory it uses." },
   { id = "duciebundle", page = "stdperf", label = "Bundle raid updates (try it)", ver = "1.7.23",
@@ -70,11 +80,11 @@ local SEED = {
   { id = "ctkills", page = "ctevents", label = "Your killing blows", card = "Killing blows", ver = "1.7.3",
     text = "A kill is a small skull on the hit that did it - no more big message in the middle of the screen." },
   { id = "themes", page = "themes", label = "Octo Dark", ver = "1.6.0",
-    text = "Layouts & Art > Themes: one click changes the look of everything - ready-made themes, your own, and theme strings to share. Also /pftheme." },
+    text = "Layouts & Art > Themes: one click changes the look of everything - ready-made themes, your own, and theme strings to share. Also /upsitheme." },
   { id = "cleanscreen", page = "home", label = "Clean screen while idle", ver = "1.6.0",
     text = "Home: one switch and your frames, bars, buffs, meters and panels fade away while nothing is going on. Off brings everything back." },
   { id = "addonskin", page = "addonskin", label = "Pick a window", ver = "1.5.0",
-    text = "Add-ons > Skin any add-on: point at another add-on's window and it takes pfUI's look - kept for every login. Also /pfskin." },
+    text = "Add-ons > Skin any add-on: point at another add-on's window and it takes UpsiUI's look - kept for every login. Also /upsiskin." },
   { id = "mcrunes", page = "qolraid", label = "Molten Core runes", card = "Molten Core runes", ver = "1.4.95",
     text = "Molten Core: who doused which rune in raid chat, and a reminder after each boss (Quality of Life > Raid Tools)." },
   { id = "enchwork", page = "enchwork", label = "Enchant requests", ver = "1.4.83",
@@ -86,7 +96,7 @@ local SEED = {
   { id = "quicksetup", page = "home", card = "Quick setup", label = "Quick setup", ver = "1.4.70",
     text = "Minimal, Recommended or Everything in one click, or pick the parts one by one (Home)." },
   { id = "wintextsize", page = "stlook", card = "This window's text", label = "Text size", ver = "1.4.66",
-    text = "Bigger words in pfUI Octo's windows without making the windows bigger (UI look > Text)." },
+    text = "Bigger words in UpsiUI's windows without making the windows bigger (UI look > Text)." },
   { id = "ctsimpleplates", page = "ctplates", card = "Over nameplates", label = "Over nameplates", ver = "1.4.65",
     text = "Combat text made simple: the settings most people change in one card, the detail folded under it." },
   { id = "ctsimpleevents", page = "ctevents", card = "What shows", label = "What shows", ver = "1.4.65",
@@ -106,9 +116,9 @@ local SEED = {
   { id = "raidpets", page = "ufframes", card = "All frames: party and raid", label = "Raid pets frame", ver = "1.4.64",
     text = "Unit Frames: a Raid pets frame - every pet in your party or raid in one box, looking like your raid frames." },
   { id = "uitext", page = "sttext", card = "Ready-made", label = "Ready-made", ver = "1.4.54",
-    text = "Settings > Text & fonts: ready-made text looks for all of pfUI, fonts and sizes in one place." },
+    text = "Settings > Text & fonts: ready-made text looks for all of UpsiUI, fonts and sizes in one place." },
   { id = "uisizes", page = "stlook", card = "All windows", label = "Every window", ver = "1.4.54",
-    text = "Layouts & Art > Window skins > Sizes: make pfUI's windows (bags, mail, auction house, loot ...) bigger or smaller, all or each." },
+    text = "Layouts & Art > Window skins > Sizes: make UpsiUI's windows (bags, mail, auction house, loot ...) bigger or smaller, all or each." },
   { id = "uiglow", page = "stlook", card = "Glow on new things", label = "Glow on new things", ver = "1.4.54",
     text = "Layouts & Art > Window skins > Glow: OctoOps' ten glows (Chase, Breathe, Comet ...) for the NEW marks, any colour, speed and size." },
   { id = "uilook", page = "stlook", card = "Skin", label = "Skin", ver = "1.4.54",
@@ -169,10 +179,10 @@ local SEED = {
     text = "A ring round your mouse pointer with your casts and the global cooldown running round it. Shake the mouse to find it." },
   { id = "crosshair", page = "qolcursor", label = "Crosshair", card = "Crosshair", ver = "1.4.18",
     text = "A crosshair over your character that turns green, yellow or red with your target's range." },
-  { id = "raidsettings", page = "straid", label = "When I go into a raid", card = "pfQuest in raids", ver = "1.4.17",
-    text = "Raid Settings!: lighter graphics, pfQuest put away (its memory freed) and the fight settings, set by themselves when you go into a raid." },
+  { id = "raidsettings", page = "straid", label = "When I go into a raid", card = "UpsiQuest in raids", ver = "1.4.17",
+    text = "Raid Settings!: lighter graphics, UpsiQuest put away (its memory freed) and the fight settings, set by themselves when you go into a raid." },
   { id = "pfqfreeoff", page = "qstpfquest", label = "Off also frees its memory", ver = "1.4.17",
-    text = "pfQuest switched off now empties its quest and mob data too (about 15-25 MB)." },
+    text = "UpsiQuest switched off now empties its quest and mob data too (about 15-25 MB)." },
   { id = "weirdmerge", page = "weirdutils", label = "DucielPerf + WeirdUtils together", card = "DucielPerf + WeirdUtils together", ver = "1.4.15",
     text = "WeirdUtils is optional again, beside DucielPerf: pick which DLL runs world markers, smart clicking and the transmog fix." },
   { id = "threatpct", page = "ufframes", label = "Threat % on the health bar (target)", ver = "1.4.19",
@@ -188,9 +198,9 @@ local SEED = {
   { id = "rightchatbar", page = "chdesign", label = "Same bar on the right chat", ver = "1.4.2",
     text = "The left chat's top bar on the right chat too, same look and buttons." },
   { id = "bigwigs", page = "bigwigs", ver = "1.3.34",
-    text = "BigWigs in pfUI's menu: its plugins, boss modules and extras, plus pfUI-look timer bars." },
+    text = "BigWigs in UpsiUI's menu: its plugins, boss modules and extras, plus UpsiUI-look timer bars." },
   { id = "newmarks", page = "stgeneral", label = "Mark new options", ver = "1.3.16",
-    text = "New options glow and say NEW until you click them; new features start off on characters that already had pfUI." },
+    text = "New options glow and say NEW until you click them; new features start off on characters that already had UpsiUI." },
   { id = "npclassic", page = "npthreat", label = "Classic pfUI colours", ver = "1.3.16",
     text = "One click: nameplate bars coloured like the old pfUI (Octo threat colours puts them back)." },
   { id = "npperplate", page = "npgeneral", label = "My colour", ver = "1.3.16",
@@ -210,9 +220,9 @@ local SEED = {
   { id = "lzquestalt", page = "lznpc", label = "Quest help", ver = "1.4.14",
     text = "OctoLazy: quest help can work while you hold Alt (as the old pfUI did) as well as Shift." },
   { id = "bftimestyle", page = "bfbuffs", label = "Time style", ver = "1.3.24",
-    text = "Buff timers: pfUI, clock (59:12), clock under 10 minutes, Blizzard (59 m) or exact (6m 12s)." },
+    text = "Buff timers: UpsiUI, clock (59:12), clock under 10 minutes, Blizzard (59 m) or exact (6m 12s)." },
   { id = "bftimecolor", page = "bfbuffs", label = "Time colour", ver = "1.3.24",
-    text = "Buff timers in pfUI's colours, white, your own colour, or fading green to red as they run out." },
+    text = "Buff timers in UpsiUI's colours, white, your own colour, or fading green to red as they run out." },
   { id = "bftimepos", page = "bfbuffs", label = "Time position", ver = "1.3.24",
     text = "Buff timers under the icon or inside it: middle, top or bottom." },
   { id = "bftimelong", page = "bfbuffs", label = "No time above", ver = "1.3.24",
@@ -667,7 +677,7 @@ pfUI:RegisterModule("octo-new", "vanilla:tbc", function ()
       B:Print("nothing new to look at - every new option has been seen.")
       return
     end
-    B:Print(table.getn(list) .. " new option(s), glowing in the options window until you click them (/pfnew clear hides them all):")
+    B:Print(table.getn(list) .. " new option(s), glowing in the options window until you click them (/upsinew clear hides them all):")
     for _, it in ipairs(list) do
       DEFAULT_CHAT_FRAME:AddMessage("  |cffffd140NEW|r " .. (it.label or it.page) .. (it.text and ("|cff999999 - " .. it.text .. "|r") or ""))
     end

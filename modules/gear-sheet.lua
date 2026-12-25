@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gear-sheet", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gear-sheet", "vanilla", function ()
   -- pfUI Octo :: gear sets where you change gear (24 Oct 2026; user: "when you
   -- load up your character UI ingame as you would to change gear this should
   -- be active there. Also make a trinket bar that is optional like trinket
@@ -442,8 +442,10 @@ pfUI:RegisterModule("gear-sheet", "vanilla", function ()
     panel.rows[i] = r
     return r
   end
-  function GR.UpdateSheet()
+  function GR.UpdateSheet(opening)
     if C.gear.sheetpanel == "0" or not PaperDollFrame then panel:Hide() return end
+    -- (the character window is shut: drawn when it opens)
+    if opening ~= true and not PaperDollFrame:IsVisible() then return end
     panel:ClearAllPoints()
     -- (6 Dec 2026, user: "our gear selector ... is buried now") beside the character window's picture frame
     -- (charframe-art.lua) while it is on - the frame's sides lie over the backdrop's edge
@@ -618,7 +620,7 @@ pfUI:RegisterModule("gear-sheet", "vanilla", function ()
     local _, _, name = string.find(link or "", "%[(.-)%]")
     local text = (name or "Item") .. what
     if UIErrorsFrame then UIErrorsFrame:AddMessage(text, .3, 1, .4, 1, 3) end
-    if C.gear.notifychat == "1" then DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r gear: " .. text) end
+    if C.gear.notifychat == "1" then DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r gear: " .. text) end
   end
   function GR.UpdateTrinkets()
     if C.gear.trinketbar ~= "1" then bar:Hide() return end
@@ -658,6 +660,6 @@ pfUI:RegisterModule("gear-sheet", "vanilla", function ()
     HookSlots()
     GR.Changed()
   end)
-  if PaperDollFrame then HookScript(PaperDollFrame, "OnShow", function() GR.UpdateSheet() end) end
+  if PaperDollFrame then HookScript(PaperDollFrame, "OnShow", function() GR.UpdateSheet(true) end) end
   GR.Changed()
 end)

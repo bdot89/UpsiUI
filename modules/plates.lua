@@ -1,4 +1,4 @@
-pfUI:RegisterModule("plates", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("plates", "vanilla:tbc", function ()
   -- pfUI Octo nameplates: Plater's ideas on pfUI's own nameplates
   -- (docs\plates-spec.md). User, 20 Oct 2026: "implement our own version of
   -- this name plate addon into our PFUI with all features and art work".
@@ -2055,6 +2055,8 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
     P.NotePet(event == "PLAYER_TARGET_CHANGED" and "target" or "mouseover")
   end)
 
+  -- (24 Dec 2026: 26 totem names searched for every plate at every update) once per name
+  local totemName, ntotemName = {}, 0
   function P.FilterKind(plate)
     local hb = plate.original and plate.original.healthbar
     if not hb then return end
@@ -2074,8 +2076,14 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
       or (pfUI_playerDB and pfUI_playerDB[name] and pfUI_playerDB[name].class and true))
     local isTotem
     if not isPlayer and L and L["totems"] then
-      for totem in pairs(L["totems"]) do
-        if string.find(name, totem, 1, true) then isTotem = true break end
+      isTotem = totemName[name]
+      if isTotem == nil then
+        isTotem = false
+        for totem in pairs(L["totems"]) do
+          if string.find(name, totem, 1, true) then isTotem = true break end
+        end
+        if ntotemName > 300 then totemName, ntotemName = {}, 0 end
+        totemName[name], ntotemName = isTotem, ntotemName + 1
       end
     end
     local side
@@ -2247,7 +2255,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
 
   -- One-click looks ("skins"): { key, label, { plates keys }, { nameplates keys } }.
   -- Each sets bars, border skin, text, sizes and target marker; colours stay.
-  local OCTO = "Interface\\AddOns\\pfUI\\img\\plates\\"
+  local OCTO = pfUI_DIR .. "img\\plates\\"
   local PRESETS = {
     { "plater", "Plater", {
         bartexture = OCTO .. "bar-soft", skin = "pfui", indicator = "arrows", castlayout = "plater", castheight = "12",
@@ -2259,7 +2267,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
         size_target = "105", size_ooc = "90", size_enemyplayer = "100", size_friendlynpc = "80", size_friendlyplayer = "80" },
       { width = "110", heighthealth = "6", showhp = "0", targetglow = "0", targetzoom = "0" } },
     { "elvui", "ElvUI", {
-        bartexture = "Interface\\AddOns\\pfUI\\img\\bar_elvui", skin = "shadow", indicator = "corners", castlayout = "plater",
+        bartexture = pfUI_DIR .. "img\\bar_elvui", skin = "shadow", indicator = "corners", castlayout = "plater",
         castheight = "10", size_target = "105", size_ooc = "100", size_enemyplayer = "100", size_friendlynpc = "80", size_friendlyplayer = "80" },
       { width = "125", heighthealth = "10", showhp = "1", hptextpos = "RIGHT", hptextformat = "percent",
         targetglow = "0", targetzoom = "0" } },
@@ -2282,8 +2290,8 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
         size_target = "115", size_ooc = "100", size_enemyplayer = "115", size_friendlynpc = "70", size_friendlyplayer = "75" },
       { width = "135", heighthealth = "12", showhp = "1", hptextpos = "RIGHT", hptextformat = "percent",
         enemyclassc = "1", targetglow = "0", targetzoom = "0" } },
-    { "pfui", "pfUI", {
-        bartexture = "Interface\\AddOns\\pfUI\\img\\bar", skin = "pfui", indicator = "none", castlayout = "pfui", castheight = "8",
+    { "pfui", "UpsiUI", {
+        bartexture = pfUI_DIR .. "img\\bar", skin = "pfui", indicator = "none", castlayout = "pfui", castheight = "8",
         size_target = "100", size_ooc = "100", size_enemyplayer = "100", size_friendlynpc = "100", size_friendlyplayer = "100" },
       { width = "120", heighthealth = "8", showhp = "0", hptextpos = "RIGHT", hptextformat = "curmaxs",
         targetglow = "1" } },
@@ -2370,7 +2378,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
     _G.pfUI_cache.plateprobe = this.log
     this:Show()
     this:UnregisterEvent("PLAYER_TARGET_CHANGED")
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI|r plate probe: recording...")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r plate probe: recording...")
   end)
   probe:SetScript("OnUpdate", function()
     local t = GetTime() - this.start
@@ -2386,7 +2394,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
     end
     if t > .8 then
       this:Hide()
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI|r plate probe: done, " .. table.getn(this.log)
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r plate probe: done, " .. table.getn(this.log)
         .. " lines (all kept in pfUI_cache.plateprobe; /reload writes them to the saved file).")
     end
   end)
@@ -2394,7 +2402,7 @@ pfUI:RegisterModule("plates", "vanilla:tbc", function ()
   _G.SlashCmdList.PFPLATEPROBE = function(msg)
     probe.mode = (string.lower(msg or "") == "clear") and "clear" or "target"
     probe:RegisterEvent("PLAYER_TARGET_CHANGED")
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI|r plate probe: " .. (probe.mode == "clear"
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r plate probe: " .. (probe.mode == "clear"
       and "target your friend, then clear your target (his plate on screen)."
       or "clear your target, then target your friend (his plate on screen)."))
   end

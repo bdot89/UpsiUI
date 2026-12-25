@@ -1,4 +1,4 @@
-pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
   -- pfUI Octo :: whisper window (chat phase 3, docs\chat-spec.md, 23 Oct
   -- 2026; the user asked for "automatic whisper window options" from Prat -
   -- Prat hands this to WIM; both are other people's code, nothing copied).
@@ -680,6 +680,8 @@ pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
   local function Keep(name, dir, text, t)
     -- (the made-up test conversations are not kept)
     if WH.windows[name] and WH.windows[name].test then return end
+    -- (24 Dec 2026) the chat history keeps it already
+    if pfUI.chatHistory and pfUI.chatHistory.On("whisper") then return end
     local s = Store()
     s[name] = s[name] or {}
     table.insert(s[name], { t = t, dir = dir, msg = text })
@@ -1281,7 +1283,7 @@ pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
       table.insert(opts, { key = p.name, label = hex .. p.name .. "|r  |cff888888" .. date("%d %b %H:%M", p.t) .. "  -  " .. p.n .. " lines|r" })
     end
     if table.getn(opts) == 0 then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: no old whispers kept yet.")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: no old whispers kept yet.")
       return
     end
     local function Pick(name)
@@ -1723,7 +1725,7 @@ pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
     local key = string.lower(msg or "")
     if key == "" then key = "guild" end
     if not WH.OpenChannel(key) then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: /chathistory guild | officer | party | raid | bg | say")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: /chathistory guild | officer | party | raid | bg | say")
     end
   end
 
@@ -1733,9 +1735,13 @@ pfUI:RegisterModule("chat-whispers", "vanilla:tbc", function ()
     if msg == "test" then WH.Test() return end
     -- reopen everyone you talked to (the kept conversations)
     local first
-    for name in pairs(Store()) do Ensure(name) first = first or name end
+    local seen = {}
+    if pfUI.chatHistory then
+      for _, p in ipairs(pfUI.chatHistory.People()) do seen[p.name] = true Ensure(p.name) first = first or p.name end
+    end
+    for name in pairs(Store()) do if not seen[name] then Ensure(name) first = first or name end end
     if not first then
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI Octo|r: no whispers yet (/whispers test shows a test window).")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: no whispers yet (/whispers test shows a test window).")
       return
     end
     WH.Open(WH.active or first, true)

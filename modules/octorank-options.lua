@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
   -- pfUI Octo :: the OctoRanks page (24 Nov 2026), opened from the big "OctoRanks" entry at the top of the sidebar
   -- (above Move Frames). Its own module, so the switch stays here while OctoRanks is off. Light on purpose: who runs it,
   -- three ways into the rankings window, your best time in every dungeon and where it stands, how it works, settings.
@@ -64,9 +64,9 @@ pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
         return "|cffff5555Not running.|r A reload starts it."
       end
       local o = OR().Opts() or {}
-      local who = (k == "wdi") and "|cffffd100WhoDidIt|r runs it (pfUI's copy stands aside - the times are copied both ways)"
-        or (k == "addon") and "|cffffd100The OctoRank add-on|r runs it (the same save as pfUI's; you can switch the add-on off)"
-        or "|cff55ff55Built in|r - pfUI Octo runs it"
+      local who = (k == "wdi") and "|cffffd100WhoDidIt|r runs it (UpsiUI's copy stands aside - the times are copied both ways)"
+        or (k == "addon") and "|cffffd100The OctoRank add-on|r runs it (the same save as UpsiUI's; you can switch the add-on off)"
+        or "|cff55ff55Built in|r - UpsiUI runs it"
       local online = ""
       if e.Board and e.Board.OnlineCount and o.shareBoard then
         local ok, n = pcall(e.Board.OnlineCount)
@@ -195,7 +195,7 @@ pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
         fs:SetText(text)
         return fs
       end
-      local F, N = "Interface\\AddOns\\pfUI\\fonts\\FiraSansCondensed-SemiBold.ttf", "Interface\\AddOns\\pfUI\\fonts\\Expressway.ttf"
+      local F, N = pfUI_DIR .. "fonts\\FiraSansCondensed-SemiBold.ttf", pfUI_DIR .. "fonts\\Expressway.ttf"
       L(F, 12, "Stratholme (Undead)", "TOPLEFT", 26, -7, 1, .82, .2)
       L(F, 12, "3/7", "TOPRIGHT", -8, -7)
       L(N, 26, "12:34", "TOPLEFT", 8, -24)
@@ -218,7 +218,7 @@ pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
       L(N, 11, "6:42", "TOPRIGHT", -10, -100, .86, .87, .9)
       L(N, 11, "11:30", "TOPRIGHT", -10, -114, .86, .87, .9)
       local ic = sample:CreateTexture(nil, "ARTWORK")
-      ic:SetTexture("Interface\\AddOns\\pfUI\\img\\octo\\icons\\rank")
+      ic:SetTexture(pfUI_DIR .. "img\\octo\\icons\\rank")
       ic:SetVertexColor(1, .82, .2)
       ic:SetWidth(14) ic:SetHeight(14)
       ic:SetPoint("TOPLEFT", sample, "TOPLEFT", 7, -7)
@@ -292,7 +292,7 @@ pfUI:RegisterModule("octorank-options", "vanilla:tbc", function ()
       .. "Deaths and boss splits are kept. A run that started mid-way or with too many players is not ranked.", nil, true)
     W.Note(p, "|cffffd100Shared.|r The finished run goes to everyone on your realm with OctoRanks, OctoRank or WhoDidIt - one network. "
       .. "Only someone who was in the group can share its run.", nil, true)
-    W.Note(p, "|cffffd100Across realms.|r Every realm's 5-man boards (N'Zoth, Y'Shaarj) come with each pfUI Octo update, so "
+    W.Note(p, "|cffffd100Across realms.|r Every realm's 5-man boards (N'Zoth, Y'Shaarj) come with each UpsiUI update, so "
       .. "\"All realms\" on the boards shows the other realm's groups too.", nil, true)
     W.Note(p, "|cffffd100A wrong time?|r Open the run on the board and withdraw it: it goes off the boards across the realm.", nil, true)
     W.Note(p, "|cffffd100Chronicle logs.|r Optional: asked when you enter a raid, nothing is logged until you say yes.", nil, true)

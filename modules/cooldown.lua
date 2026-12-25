@@ -1,4 +1,4 @@
-pfUI:RegisterModule("cooldown", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("cooldown", "vanilla:tbc", function ()
   -- cache values
   local lowcolor    = {strsplit(",", C.appearance.cd.lowcolor)}
   local normalcolor = {strsplit(",", C.appearance.cd.normalcolor)}
@@ -14,7 +14,7 @@ pfUI:RegisterModule("cooldown", "vanilla:tbc", function ()
   local CDX = {}
   pfUI.cooldown = CDX
   CDX.FORMATS = {
-    { key = "pfui", label = "pfUI (5, 2m, 1h)" },
+    { key = "pfui", label = "UpsiUI (5, 2m, 1h)" },
     { key = "clock", label = "Clock (1:25)" },
     { key = "whole", label = "Whole seconds (85)" },
     { key = "big", label = "Seconds, minutes as 2m" },
@@ -186,7 +186,9 @@ pfUI:RegisterModule("cooldown", "vanilla:tbc", function ()
   local function pfCooldownOnUpdate()
     -- only run every 0.1 seconds (one of these runs per visible cooldown text:
     -- the checks below used to run every frame, building a global name each time)
-    if ( this.tick or .1) > GetTime() then return else this.tick = GetTime() + .1 end
+    this.tick = (this.tick or 0) - arg1
+    if this.tick > 0 then return end
+    this.tick = .1
 
     parent = this:GetParent()
     if not parent then this:Hide() return end
@@ -345,6 +347,7 @@ pfUI:RegisterModule("cooldown", "vanilla:tbc", function ()
       this.pfCooldownText.duration = duration
       this.pfCooldownText.finished = nil
       this.pfCooldownText.textKey = nil
+      this.pfCooldownText.tick = 0
       this.pfCooldownText:Show()
     elseif(this.pfCooldownText) then
       this.pfCooldownText:Hide()

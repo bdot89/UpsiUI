@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gcdbar", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gcdbar", "vanilla:tbc", function ()
   -- pfUI Octo :: GCD bar (5 Dec 2026; Lo5t1ncyb3r on Discord: "does this client let you make a global cool down bar? i
   -- know in 3.3.5 and later you could have one", user: "build it all amazingly fully customizable. let it use any dlls
   -- it needs ... or classic api"). A bar for the global cooldown, like Quartz's GCD bar and the GCD bars of later
@@ -71,7 +71,7 @@ pfUI:RegisterModule("gcdbar", "vanilla:tbc", function ()
     if vertical then w, h = h, w end
     L.f:SetWidth(w) L.f:SetHeight(h)
     L.w, L.h, L.dir, L.vertical = w, h, dir, vertical
-    local tex = G().texture or "Interface\\AddOns\\pfUI\\img\\bar"
+    local tex = G().texture or pfUI_DIR .. "img\\bar"
     L.fill:SetTexture(tex)
     L.fill:SetVertexColor(GB.BarRGB())
     L.bg:SetTexture(tex)
@@ -174,8 +174,6 @@ pfUI:RegisterModule("gcdbar", "vanilla:tbc", function ()
   pcall(ev.RegisterEvent, ev, "UNIT_CASTEVENT")
   ev:RegisterEvent("SPELL_UPDATE_COOLDOWN")
   ev:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN")
-  ev:RegisterEvent("PLAYER_REGEN_DISABLED")
-  ev:RegisterEvent("PLAYER_REGEN_ENABLED")
   ev:SetScript("OnEvent", function()
     if event == "UNIT_CASTEVENT" then
       if G().icon ~= "1" or (arg3 ~= "START" and arg3 ~= "CAST" and arg3 ~= "CHANNEL") then return end
@@ -297,7 +295,7 @@ pfUI:RegisterModule("gcdbar", "vanilla:tbc", function ()
     if msg == "on" or msg == "off" or msg == "toggle" then
       G().enable = (msg == "on" or (msg == "toggle" and G().enable ~= "1")) and "1" or "0"
       GB.Apply()
-      DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r: GCD bar " .. (G().enable == "1" and "on" or "off") .. ".")
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r: GCD bar " .. (G().enable == "1" and "on" or "off") .. ".")
       return
     end
     local O = pfUI.octoui and pfUI.octoui.Options

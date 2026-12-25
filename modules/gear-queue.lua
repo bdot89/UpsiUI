@@ -1,4 +1,4 @@
-pfUI:RegisterModule("gear-queue", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("gear-queue", "vanilla", function ()
   -- pfUI Octo :: gear sets - the trinket queue (24 Oct 2026; user: TrinketMenu
   -- 12.0.6 "automatically swapping trinkets 30 seconds before the CD is over
   -- ... can we implement this into our gear addon"). TrinketMenu states no
@@ -23,7 +23,7 @@ pfUI:RegisterModule("gear-queue", "vanilla", function ()
   GR.tq = Q
   local READY = 30
 
-  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r gear: " .. msg) end
+  local function Say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r gear: " .. msg) end
   local function Base(id) return id and (string.gsub(id, ":.*$", "")) end
 
   if type(C.gear.tqueue) ~= "table" then C.gear.tqueue = {} end

@@ -1,4 +1,4 @@
-pfUI.api = { }
+if UpsiUI_Skip then return end pfUI.api = { }
 
 -- load pfUI environment
 setfenv(1, pfUI:GetEnvironment())
@@ -524,8 +524,9 @@ function pfUI.api.HookAddonOrVariable(addon, func)
     end
 
     if IsAddOnLoaded(addon) or _G[addon] then
-      this:func()
+      -- (first: an error in it, or a loading screen it starts, does not run it again)
       this:UnregisterAllEvents()
+      this:func()
     end
   end)
 end
@@ -660,11 +661,6 @@ function pfUI.api.wipe(src)
   -- entries from tables after an indeterminate time.
   -- Instead of table.insert(t,v) use t[table.getn(t)+1]=v as table.getn collapses nil entries.
   -- There are no issues with hash tables, t[k]=v where k is not a number behaves as expected.
-  local mt = getmetatable(src) or {}
-  if mt.__mode == nil or mt.__mode ~= "kv" then
-    mt.__mode = "kv"
-    src=setmetatable(src,mt)
-  end
   for k in pairs(src) do
     src[k] = nil
   end
@@ -1871,7 +1867,7 @@ pfUI.api.MenuIcons = {
     if GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) else ShowUIPanel(GameMenuFrame) end
   end },
   help = { cell = 7, label = "Help", run = function() ToggleHelpFrame() end },
-  options = { cell = 8, label = "pfUI options", run = function()
+  options = { cell = 8, label = "UpsiUI options", run = function()
     if pfUI.gui then if pfUI.gui:IsShown() then pfUI.gui:Hide() else pfUI.gui:Show() end end
   end },
 }
@@ -1881,7 +1877,7 @@ function pfUI.api.MenuIcon(parent, key, name)
   local b = CreateFrame("Button", name, parent)
   b.it = it
   b.glyph = b:CreateTexture(nil, "ARTWORK")
-  b.glyph:SetTexture("Interface\\AddOns\\pfUI\\img\\octo\\glyphs")
+  b.glyph:SetTexture(pfUI_DIR .. "img\\octo\\glyphs")
   local x, y = math.mod(it.cell, 8), math.floor(it.cell / 8)
   b.glyph:SetTexCoord(x / 8, (x + 1) / 8, y / 2, (y + 1) / 2)
   b.glyph:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -1904,4 +1900,25 @@ function pfUI.api.MenuIcon(parent, key, name)
     GameTooltip:Hide()
   end)
   return b
+end
+
+-- Items by part of their name: { [id] = name } with these letters in it (low = in small letters). Read from the quest
+-- database: the built-in one is packed (pfquest\db\pack.lua) and walking it with pairs() finds nothing; the standalone
+-- pfQuest has plain lists.
+function pfUI.api.ItemsNamed(low)
+  local pack, db = _G.pfQuestPack, _G.pfDB
+  if type(db) ~= "table" or type(db["items"]) ~= "table" then return {} end
+  if type(pack) == "table" and pack.db == db then return pack.Search("items", low) end
+  local out, had = {}, {}
+  local loc = GetLocale and GetLocale() or "enUS"
+  for _, key in ipairs({ "loc", loc, loc .. "-turtle", "enUS", "enUS-turtle" }) do
+    local list = db["items"][key]
+    if type(list) == "table" and not had[list] then
+      had[list] = true
+      for id, name in pairs(list) do
+        if not out[id] and type(name) == "string" and string.find(string.lower(name), low, 1, true) then out[id] = name end
+      end
+    end
+  end
+  return out
 end

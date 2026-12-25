@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
   -- pfUI Octo :: the OctoRanks run timer (25 Nov 2026). User: "make sure people know when entering a 5man ... when they
   -- pull first mob a timer starts. People can enable or disable a timer to see their run time live. Make a tidy timer".
   -- Reads the engine that runs (pfUI's copy, the OctoRank add-on or WhoDidIt: the same Runs table) and draws:
@@ -18,13 +18,26 @@ pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
     if secs >= 3600 then return string.format("%d:%02d:%02d", floor(secs / 3600), floor(math.mod(secs, 3600) / 60), math.mod(secs, 60)) end
     return string.format("%d:%02d", floor(secs / 60), math.mod(secs, 60))
   end
-  local FONT = "Interface\\AddOns\\pfUI\\fonts\\FiraSansCondensed-SemiBold.ttf"
-  local NUM = "Interface\\AddOns\\pfUI\\fonts\\Expressway.ttf"
+  local FONT = pfUI_DIR .. "fonts\\FiraSansCondensed-SemiBold.ttf"
+  local NUM = pfUI_DIR .. "fonts\\Expressway.ttf"
   local WHITE = "Interface\\Buttons\\WHITE8X8"
   local W, H, SPLITS = 250, 86, 8
 
   local T = {}
   OR.timer = T
+
+  -- (24 Dec 2026) the dungeon of a run still going: the last boss names it, and until then the pace bar was empty. The
+  -- one with this name, or (Dire Maul, Blackrock Spire: one name, more dungeons) the one a dead boss belongs to
+  local pace = { at = 0 }
+  local which = {}
+  local function Which(D, r, zone)
+    if which.zone == zone and which.n == r.k and which.key then return which.key end
+    for _, d in ipairs(D.DUNGEONS or {}) do
+      local is = d.title == zone
+      for _, b in ipairs(d.bosses) do if type(r.k) == "table" and r.k[b] then is = true end end
+      if is then which.zone, which.n, which.key = zone, r.k, d.key return d.key end
+    end
+  end
 
   -- what to show now, or nil: { state = "wait" | "run" | "done", title, secs, n, of, best, top, place, of2, splits = { { name, secs } } }
   function T.State(now)
@@ -41,7 +54,8 @@ pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
       if (UnitLevel("player") or 0) < 60 or not On("waiting") then return nil end
       return { state = "wait", title = zone }
     end
-    local dg = r.key and D and D.DUNGEON and D.DUNGEON[r.key]
+    local key = r.key or (D and Which(D, r, zone))
+    local dg = key and D and D.DUNGEON and D.DUNGEON[key]
     local s = { title = dg and dg.title or zone, splits = {} }
     s.secs = r.cs or (now - (r.at or now))
     if r.cs and r.at and now - (r.at + r.cs) > 600 then return nil end
@@ -58,17 +72,21 @@ pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
     s.n = n
     s.of = dg and dg.bosses and table.getn(dg.bosses) or nil
     -- the pace: your best, the realm's fastest, and for a finished run its place
-    local key = r.key or (dg and dg.key)
     if key then
-      local okB, best = pcall(R.MyBest, R, key)
-      if okB and best then s.best = best.t end
-      local realm = B and B.Realm and B.Realm() or GetRealmName()
-      local okL, list = pcall(R.Board, R, realm, key, "All")
-      if okL and type(list) == "table" and list[1] then s.top, s.topName = list[1][2].t, list[1][2].g end
-      if r.cs then
-        local okP, place, of2 = pcall(R.Place, R, realm, key, r.cs, "All")
-        if okP then s.place, s.of2 = place, of2 end
+      -- (24 Dec 2026: the whole board was put together four times a second) again every ten seconds
+      if pace.key ~= key or pace.cs ~= r.cs or GetTime() - pace.at > 10 then
+        pace = { key = key, cs = r.cs, at = GetTime() }
+        local okB, best = pcall(R.MyBest, R, key)
+        if okB and best then pace.best = best.t end
+        local realm = B and B.Realm and B.Realm() or GetRealmName()
+        local okL, list = pcall(R.Board, R, realm, key, "All")
+        if okL and type(list) == "table" and list[1] then pace.top, pace.topName = list[1][2].t, list[1][2].g end
+        if r.cs then
+          local okP, place, of2 = pcall(R.Place, R, realm, key, r.cs, "All")
+          if okP then pace.place, pace.of2 = place, of2 end
+        end
       end
+      s.best, s.top, s.topName, s.place, s.of2 = pace.best, pace.top, pace.topName, pace.place, pace.of2
     end
     return s
   end
@@ -103,7 +121,7 @@ pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
   f.line:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
   f.line:SetGradientAlpha("HORIZONTAL", 1, .82, .2, .15, 1, .82, .2, .9)
   f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetTexture("Interface\\AddOns\\pfUI\\img\\octo\\icons\\rank")
+  f.icon:SetTexture(pfUI_DIR .. "img\\octo\\icons\\rank")
   f.icon:SetVertexColor(1, .82, .2)
   f.icon:SetWidth(14)
   f.icon:SetHeight(14)
@@ -153,7 +171,7 @@ pfUI:RegisterModule("octorank-timer", "vanilla:tbc", function ()
     GameTooltip:AddLine("Bar: your time against your best in this dungeon (green = ahead).", .7, .7, .7, 1)
     GameTooltip:AddLine("Click: a slim bar with only the time (click again for all of it).", .5, .7, 1, 1)
     GameTooltip:AddLine("Alt + drag: move it (or in layout mode, /moveui).", .5, .7, 1, 1)
-    GameTooltip:AddLine("Switch it off: pfUI options > OctoRanks.", .5, .7, 1, 1)
+    GameTooltip:AddLine("Switch it off: UpsiUI options > OctoRanks.", .5, .7, 1, 1)
     GameTooltip:Show()
   end)
   holder:SetScript("OnLeave", function() GameTooltip:Hide() end)

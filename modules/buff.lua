@@ -1,4 +1,4 @@
-pfUI:RegisterModule("buff", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("buff", "vanilla:tbc", function ()
   -- Hide Blizz
   BuffFrame:Hide()
   BuffFrame:UnregisterAllEvents()
@@ -152,9 +152,9 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
     buff.cons = cons
 
     buff:SetScript("OnUpdate", function()
-      if not this.next then this.next = GetTime() + .1 end
-      if this.next > GetTime() then return end
-      this.next = GetTime() + .1
+      this.next = (this.next or .1) - arg1
+      if this.next > 0 then return end
+      this.next = .1
 
       local timeleft = 0
       local stacks = 0
@@ -347,8 +347,10 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
   end
 
   pfUI.buff:RegisterEvent("PLAYER_AURAS_CHANGED")
-  pfUI.buff:RegisterEvent("UNIT_INVENTORY_CHANGED")
-  pfUI.buff:RegisterEvent("UNIT_MODEL_CHANGED")
+  local own = CreateFrame("Frame")
+  own:RegisterEvent("UNIT_INVENTORY_CHANGED")
+  own:RegisterEvent("UNIT_MODEL_CHANGED")
+  own:SetScript("OnEvent", function() if arg1 == "player" then pfUI.buff:GetScript("OnEvent")() end end)
   pfUI.buff:SetScript("OnEvent", function()
     if C.buffs.weapons == "1" then
       local mh, mhtime, mhcharge, oh, ohtime, ohcharge = GetWeaponEnchantInfo()
@@ -360,11 +362,15 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
     pfUI.buff.consSig = BuildLists()
 
     for i=1,32 do
-      RefreshBuffButton(pfUI.buff.buffs.buttons[i])
+      local b, nx = pfUI.buff.buffs.buttons[i], pfUI.buff.buffs.buttons[i + 1]
+      RefreshBuffButton(b)
+      if i > pfUI.buff.wepbuffs.count + 1 and not b:IsShown() and not (nx and nx:IsShown()) then break end
     end
 
     for i=1,16 do
-      RefreshBuffButton(pfUI.buff.debuffs.buttons[i])
+      local b, nx = pfUI.buff.debuffs.buttons[i], pfUI.buff.debuffs.buttons[i + 1]
+      RefreshBuffButton(b)
+      if not b:IsShown() and not (nx and nx:IsShown()) then break end
     end
 
     if C.buffs.separateweapons == "1" then
@@ -391,7 +397,7 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
       C.buffs.hidden = (C.buffs.hidden or "") == "" and name or (C.buffs.hidden .. "#" .. name)
     end
     GameTooltip:Hide()
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. name .. "|r is hidden now. To show it again: /pfui, Buffs, Hidden buffs.")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. name .. "|r is hidden now. To show it again: /upsiui, Buffs, Hidden buffs.")
     pfUI.buff:RefreshHidden()
   end
 
@@ -482,14 +488,24 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
     end
   end)
   box.buttons = {}
-  for i=1,32 do
-    box.buttons[i] = CreateBuffButton(i, "HELPFUL", nil, true)
-  end
+  -- (24 Dec 2026) its buttons are made when that many long buffs are on
 
   function pfUI.buff:UpdateCons()
     local cb, box = pfUI.buff.consbtn, pfUI.buff.cons
     local n = table.getn(pfUI.buff.consList)
-    for i=1,32 do RefreshBuffButton(box.buttons[i]) end
+    if not pfUI.buff.consOn and not cb:IsShown() and not box:IsShown() then return end
+    for i=1,32 do
+      local b = box.buttons[i]
+      if b then
+        RefreshBuffButton(b)
+      elseif i <= n then
+        b = CreateBuffButton(i, "HELPFUL", nil, true)
+        box.buttons[i] = b
+        pfUI.buff:UpdateConfigBuffButton(b)
+      else
+        break
+      end
+    end
     if not pfUI.buff.consOn then
       cb:Hide()
       box:Hide()
@@ -528,7 +544,7 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
     else
       box:SetPoint("TOP" .. h, cb, "BOTTOM" .. h, 0, C.buffs.textinside == "1" and -8 or -(fontsize * 1.5 + 8))
     end
-    for i=1,32 do
+    for i=1,n do
       local b = box.buttons[i]
       local row = floor((i - 1) / perRow)
       local col = i - 1 - row * perRow
@@ -639,8 +655,8 @@ pfUI:RegisterModule("buff", "vanilla:tbc", function ()
       pfUI.buff:UpdateConfigBuffButton(pfUI.buff.wepbuffs.buttons[i])
     end
 
-    for i=1,32 do
-      pfUI.buff:UpdateConfigBuffButton(pfUI.buff.cons.buttons[i])
+    for _, b in ipairs(pfUI.buff.cons.buttons) do
+      pfUI.buff:UpdateConfigBuffButton(b)
     end
     pfUI.buff.consbtn.count:SetFont(pfUI.font_default, fontsize+1, "OUTLINE")
 

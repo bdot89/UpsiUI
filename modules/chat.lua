@@ -1,4 +1,4 @@
--- octo (13 Dec 2026, FloatingChatFrame.lua:1019 "arithmetic on a nil value" flooding the chat):
+if UpsiUI_Skip then return end -- octo (13 Dec 2026, FloatingChatFrame.lua:1019 "arithmetic on a nil value" flooding the chat):
 -- the game's FCF_UpdateButtonSide does GetScreenWidth() - frame:GetRight(), and GetRight is nil for a
 -- chat window that has no position yet (hidden, cleared, mid-move). Skip that window instead of erroring;
 -- it is measured again the next time it moves or docks. Set at file load so it covers FCF_OnUpdate's
@@ -498,12 +498,12 @@ pfUI:RegisterModule("chat", "vanilla:tbc", function ()
     if not (sel and docked[sel]) then return end
     if not sel:IsShown() and sel:GetParent() and sel:GetParent():IsShown() then
       sel:Show()
-      if report then DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r chat: showed " .. (sel:GetName() or "?")) end
+      if report then DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r chat: showed " .. (sel:GetName() or "?")) end
     end
     for f in pairs(docked) do
       if f ~= sel and f:IsShown() then
         f:Hide()
-        if report then DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r chat: hid " .. (f:GetName() or "?")) end
+        if report then DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r chat: hid " .. (f:GetName() or "?")) end
       end
     end
   end
@@ -518,7 +518,7 @@ pfUI:RegisterModule("chat", "vanilla:tbc", function ()
   _G.SLASH_PFCHATFIX1 = "/pfchat"
   _G.SlashCmdList["PFCHATFIX"] = function()
     local sel = _G.SELECTED_CHAT_FRAME
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r chat windows (selected: " .. (sel and sel:GetName() or "none") .. "):")
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r chat windows (selected: " .. (sel and sel:GetName() or "none") .. "):")
     for i = 1, (_G.NUM_CHAT_WINDOWS or 7) do
       local f = _G["ChatFrame" .. i]
       if f then

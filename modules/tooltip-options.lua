@@ -1,4 +1,4 @@
-pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
   -- pfUI Octo :: the Tooltip page (4 Dec 2026; dennis on Discord: "is there a way to turn off the additional
   -- information inside the tooltip? ... They make the tooltip very wide ... certain tooltip elements go over the
   -- frame", user: "make tooltip alot neater all in box give FULL options in our UI for what they want to show or
@@ -362,7 +362,7 @@ pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
       stage:Hide()
 
       W.Buttons(pp, {
-        { "Plain", function() TO.Look("plain") end, nil, "Only what the game and pfQuest put there: name, level, quest "
+        { "Plain", function() TO.Look("plain") end, nil, "Only what the game and UpsiQuest put there: name, level, quest "
           .. "progress. Every extra below is switched off.", on = function() return TO.LookIs("plain") end },
         { "Neat", function() TO.Look("neat") end, nil, "Everything on, each value as short as it can be.",
           on = function() return TO.LookIs("neat") end },
@@ -391,7 +391,7 @@ pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
     })
 
     -- what shows
-    W.Card(p, CARD.units, { tip = "The lines pfUI adds to a player's or NPC's tooltip." })
+    W.Card(p, CARD.units, { tip = "The lines UpsiUI adds to a player's or NPC's tooltip." })
     Chk(p, "Health bar", "The bar above the tooltip.", CT, "u_hpbar")
     Chk(p, "Health numbers", "356 / 356 on the bar.", CT, "u_hptext")
     Chk(p, "Health always in %", "100% instead of the numbers.", CT, "alwaysperc")
@@ -412,7 +412,7 @@ pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
 
     W.Card(p, CARD.items, { tip = "Item tooltips." })
     Drop(p, "Item level", "An item's level beside its name (ClassicAPI).", SHOWN, CT, "x_ilvl")
-    Drop(p, "Where it drops", "Who drops the item and how often, where it is found, who sells it (pfQuest's "
+    Drop(p, "Where it drops", "Who drops the item and how often, where it is found, who sells it (UpsiQuest's "
       .. "database). Hold Shift for more of them.", SHOWN, CT, "x_sources")
     Drop(p, "Drops listed", "How many creatures \"Drops from\" names before \"N more - hold Shift\".",
       { { key = "1", label = "1" }, { key = "2", label = "2" }, { key = "3", label = "3" }, { key = "5", label = "5" }, { key = "8", label = "8" } },
@@ -449,9 +449,9 @@ pfUI:RegisterModule("tooltip-options", "vanilla:tbc", function ()
     Drop(p, "Resists shown as", nil, RESIST, CT, "x_resistform")
     Drop(p, "Skill shown as", "Herbs, ore and skinning.", SKIN, CT, "x_skinform")
     Chk(p, "Chances in colour", "Drop chances: likely green, fair white, rare grey. Off: all in the value colour.", CT, "x_chance")
-    Chk(p, "Gap above the extras", "A blank line between the item's own lines and pfUI's.", CT, "x_gap")
+    Chk(p, "Gap above the extras", "A blank line between the item's own lines and UpsiUI's.", CT, "x_gap")
 
-    W.Card(p, CARD.colours, { tip = "The colours of pfUI's extra lines." })
+    W.Card(p, CARD.colours, { tip = "The colours of UpsiUI's extra lines." })
     Color(p, "Labels", "Hits, Armor, Drops from, Skinning...", "x_labelcolor")
     Color(p, "Values", "The numbers on the right.", "x_valuecolor")
     Color(p, "Names", "Creatures, vendors and items in the lists.", "x_namecolor")

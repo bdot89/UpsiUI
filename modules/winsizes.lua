@@ -1,4 +1,4 @@
--- pfUI Octo :: window sizes (12 Dec 2026), OctoOps' Settings > Sizes for pfUI's own windows. User: "they must work to
+if UpsiUI_Skip then return end -- pfUI Octo :: window sizes (12 Dec 2026), OctoOps' Settings > Sizes for pfUI's own windows. User: "they must work to
 -- stuff in pfui". Settings > UI look > Sizes: Every window, then each window on top of it (per account, B.Store().sizes).
 -- A window's own scale (its module may set one) is kept: ours multiplies it. Applied when the window shows; a window that
 -- is open follows at once. Only windows that are seen are looked at, twice a second.
@@ -11,8 +11,8 @@ pfUI.winsizes = SZ
 SZ.LIST = {
   { "pfBag", "Bags", "Your bags." },
   { "pfBank", "Bank", "The bank window." },
-  { "pfAuction", "Auction house", "pfUI's auction house." },
-  { "pfMail", "Mailbox", "pfUI's mailbox." },
+  { "pfAuction", "Auction house", "UpsiUI's auction house." },
+  { "pfMail", "Mailbox", "UpsiUI's mailbox." },
   { "pfLootFrame", "Loot", "The loot window." },
   { "pfLootHistory", "Loot history", "What dropped and who got it." },
   { "pfOctoLoot", "OctoLoot", "The loot browser." },
@@ -42,7 +42,7 @@ local function Apply(name)
   if not f.szSet or math.abs(now - f.szSet) > .001 then f.szBase = now end
   local want = (f.szBase or 1) * SZ.Want(name)
   if math.abs(want - now) > .001 then f:SetScale(want) end
-  f.szSet = want
+  f.szSet, SZ.used = want, true
 end
 function SZ.Set(key, v)
   Store()[key] = math.floor(v * 100 + .5) / 100
@@ -58,6 +58,8 @@ local tick = CreateFrame("Frame")
 pfUI.api.libclient.Every(tick, .5, function()
   if (this.at or 0) > GetTime() then return end
   this.at = GetTime() + .5
+  -- (24 Dec 2026: nobody has changed a size - 340 questions a second for nothing)
+  if not SZ.used and not next(Store()) then return end
   for _, w in ipairs(SZ.LIST) do
     local f = _G[w[1]]
     if f and f.szSet or SZ.Want(w[1]) ~= 1 then Apply(w[1]) end

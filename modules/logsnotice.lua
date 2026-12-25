@@ -1,4 +1,4 @@
-pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
   -- pfUI Octo :: Logs folder notice (3 Dec 2026, Rag: "2.5g on logs", all combat logs - WoWCombatLog, SuperWoW's
   -- WoWRawCombatLog and ClassicAPI's one file per session). User: "when people update can we make them aware of the
   -- log folder with a popup". Shown ONCE per account, a little after login, never in combat. The game cannot read
@@ -33,7 +33,7 @@ pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
     if type(LoggingCombat) == "function" then pcall(LoggingCombat, on and 1 or 0) end
   end
   local function Say(text)
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfUI|r " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r " .. text)
   end
 
   local RAID_ZONES = {
@@ -114,7 +114,7 @@ pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
     if mode == "raids" and raid then
       if not Logging() then
         SetLogging(true)
-        if not quiet then Say("combat logging |cffff5555ON|r (raid). /pflogs to change.") end
+        if not quiet then Say("combat logging |cffff5555ON|r (raid). /upsilogs to change.") end
       end
       return
     end
@@ -122,7 +122,7 @@ pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
     if raid and OctoLinkOn() then return end
     if Logging() then
       SetLogging(false)
-      if not quiet then Say("combat logging switched |cff55ff55off|r (your Logs setting). /pflogs to change.") end
+      if not quiet then Say("combat logging switched |cff55ff55off|r (your Logs setting). /upsilogs to change.") end
     end
   end
 
@@ -152,7 +152,7 @@ pfUI:RegisterModule("logsnotice", "vanilla:tbc", function ()
     b:SetScript("OnClick", function()
       if arg1 == "RightButton" then N.Show() return end
       SetLogging(false)
-      Say("combat logging switched |cff55ff55off|r. /pflogs for the Logs settings.")
+      Say("combat logging switched |cff55ff55off|r. /upsilogs for the Logs settings.")
       N.Refresh()
     end)
     b:SetScript("OnEnter", function()

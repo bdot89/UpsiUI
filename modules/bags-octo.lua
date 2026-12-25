@@ -1,4 +1,4 @@
-pfUI:RegisterModule("bags-octo", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("bags-octo", "vanilla:tbc", function ()
   -- pfUI Octo :: Bagnon-style bag and bank windows (25 Oct 2026).
   -- User: "we need a addon building in like Bagnon" (Bagnon 12.1.7 zip; its
   -- licence is All Rights Reserved, so only its feature list was read and
@@ -897,6 +897,7 @@ pfUI:RegisterModule("bags-octo", "vanilla:tbc", function ()
     local ni = NI()
     if ni and ni.ClearAll then pcall(ni.ClearAll) end
     BO.new = {}
+    BO.glowing = {}
     BO.MarkAll()
   end
 
@@ -1015,8 +1016,10 @@ pfUI:RegisterModule("bags-octo", "vanilla:tbc", function ()
 
   function BO.MarkAll()
     for _, which in ipairs({ "bags", "bank" }) do
+      local win = which == "bank" and PB.left or PB.right
       for _, bag in ipairs(BO.ORDER[which]) do
         local holder = pfUI.bags[bag]
+        if not win or not win:IsShown() then holder = nil end
         if holder and holder.slots then
           for slot, sl in pairs(holder.slots) do
             if sl.frame and sl.frame:IsShown() then BO.Mark(bag, slot) end
@@ -1104,6 +1107,7 @@ pfUI:RegisterModule("bags-octo", "vanilla:tbc", function ()
   -- ClassicAPI: an item got or lost its new flag
   if delayed then watch:RegisterEvent("BAG_NEW_ITEMS_UPDATED") end
   watch:SetScript("OnEvent", function()
+    if event == "UNIT_INVENTORY_CHANGED" and arg1 ~= "player" then return end
     if event == "PLAYER_ENTERING_WORLD" then
       BO.readyAt = GetTime() + 4
       this.dirty = true

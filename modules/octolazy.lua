@@ -1,4 +1,4 @@
-pfUI:RegisterModule("octolazy", "vanilla", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("octolazy", "vanilla", function ()
   -- pfUI Octo :: OctoLazy (16 Nov 2026; user, with the _LazyPig add-on: "copy it like for like add
   -- more rules and make it ALOT better ... full control over what we want to need and what we want
   -- to greed or pass automatically"; "call it octolazy in our tabs make it user friendly").
@@ -807,7 +807,10 @@ pfUI:RegisterModule("octolazy", "vanilla", function ()
       if not this.due or GetTime() < this.due then return end
       -- (again every 3 s while it is on: a bag that settled late, or the switch just ticked)
       this.due = GetTime() + 3
-      if On("quiverfill") then LZ.QuiverMove() end
+      if On("quiverfill") then
+        -- (no quiver on: every slot of every bag was read all the same. 24 Dec 2026)
+        for b = 1, 4 do if LZ.IsQuiver(b) then LZ.QuiverMove() break end end
+      end
     end)
   end
 
@@ -1069,7 +1072,7 @@ pfUI:RegisterModule("octolazy", "vanilla", function ()
     if which == "efc" then LZ.TargetEFC() elseif which == "drop" then LZ.DropFlag() elseif which == "duel" then LZ.DuelKey()
     elseif which == "reload" then _G.ReloadUI() elseif which == "logout" then _G.Logout() end
   end
-  _G.BINDING_HEADER_PFLAZY = "pfUI Octo: OctoLazy"
+  _G.BINDING_HEADER_PFLAZY = "UpsiUI: OctoLazy"
   _G.BINDING_NAME_PFLAZYEFC = "Target the enemy flag carrier"
   _G.BINDING_NAME_PFLAZYDROP = "Drop the flag / remove Slow Fall"
   _G.BINDING_NAME_PFLAZYDUEL = "Duel the target / cancel the duel (WSG: flag carrier)"

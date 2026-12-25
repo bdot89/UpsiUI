@@ -1,4 +1,4 @@
-pfUI:RegisterModule("themes", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("themes", "vanilla:tbc", function ()
   -- pfUI Octo :: themes for everything (21 Dec 2026, Discord: "Support for skinning your pfUI as a whole so
   -- they can fully customize what they need"; user: "Themes for everything").
   -- A theme is every LOOK setting of every module at once: colours, borders, backdrops, fonts, bar textures,
@@ -114,8 +114,8 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
 
   -- ------------------------------------------------------------ ready-made themes
 
-  local FONT = "Interface\\AddOns\\pfUI\\fonts\\"
-  local IMG = "Interface\\AddOns\\pfUI\\img\\"
+  local FONT = pfUI_DIR .. "fonts\\"
+  local IMG = pfUI_DIR .. "img\\"
   local UNITS = { "player", "target", "focus", "focustarget", "group", "grouptarget", "grouppet",
                   "raid", "ttarget", "pet", "ptarget", "fallback", "tttarget" }
 
@@ -151,7 +151,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
   end
 
   TH.BUILTIN = {
-    { key = "octo", label = "Octo Dark", text = "Black 1 px borders, near-black panels, narrow text. The pfUI Octo look.",
+    { key = "octo", label = "Octo Dark", text = "Black 1 px borders, near-black panels, narrow text. The UpsiUI look.",
       theme = Design({ text = "PT-Sans-Narrow-Bold.ttf", numbers = "Expressway.ttf", bar = "bar_elvui",
         border = "0,0,0,1", bg = "0.06,0.06,0.06,0.9", chatbg = "0.06,0.06,0.06,0.75" }) },
     { key = "soft", label = "Soft Shadow", text = "Rounder text, grey edges and a soft shadow under every frame.",
@@ -166,7 +166,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
     { key = "neon", label = "Neon", text = "Black glass, bright cyan edges and tall numbers.",
       theme = Design({ text = "FiraSansCondensed-Regular.ttf", numbers = "SquadaOne.ttf", bar = "bar", shadow = true,
         border = "0,0.8,1,1", bg = "0,0,0,0.8", accent = "0,0.8,1,1" }) },
-    { key = "pfui", label = "pfUI's own", text = "Every look setting of every module back to its default.",
+    { key = "pfui", label = "UpsiUI's own", text = "Every look setting of every module back to its default.",
       theme = nil },
   }
 
@@ -178,7 +178,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
     for p in pairs(theme) do table.insert(keys, p) end
     table.sort(keys)
     for _, p in ipairs(keys) do table.insert(lines, p .. "=" .. theme[p]) end
-    local text = table.concat(lines, "~")
+    local text = UpsiUI_FixPaths(table.concat(lines, "~"), "pfUI")
     name = string.gsub(name or "Theme", "[%^~=|]", "")
     local S = pfUI.share
     if S and S.compress and S.enc then
@@ -207,7 +207,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
     local theme, n = {}, 0
     for line in string.gfind(body, "[^~]+") do
       local _, _, p, v = string.find(line, "^([^=]+)=(.*)$")
-      if p then theme[p] = v n = n + 1 end
+      if p then theme[p] = UpsiUI_FixPaths(v) n = n + 1 end
     end
     if n == 0 then return nil, "This theme string is empty." end
     return theme, name
@@ -289,7 +289,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
     local theme, label = TH.Get(msg)
     if not theme then theme, label = TH.Get(string.lower(msg)) end
     if theme then TH.Use(theme, label or msg)
-    else DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r theme: no theme called '" .. msg .. "'.") end
+    else DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r theme: no theme called '" .. msg .. "'.") end
   end
 
   -- ------------------------------------------------------------ options page
@@ -300,7 +300,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
   if not (W and O and O.AddPage) then return end
 
   O:AddPage("Themes", "themes", "Themes", function(p)
-    W.Heading(p, "Themes", { about = "One click changes the look of ALL of pfUI: colours, borders, "
+    W.Heading(p, "Themes", { about = "One click changes the look of ALL of UpsiUI: colours, borders, "
       .. "backgrounds, fonts, bar textures, skins and glows of every module. Sizes, places and what is on stay as they are." })
 
     W.Card(p, "Ready-made")
@@ -348,7 +348,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
           TH.shareText = Saved()[n]
           local LC = pfUI.api.libclient
           if LC and LC.Copy and LC.Copy(TH.shareText) then
-            DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r theme '" .. n .. "' copied - paste it anywhere with Ctrl+V.")
+            DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r theme '" .. n .. "' copied - paste it anywhere with Ctrl+V.")
           end
           if O.Rebuild then O:Rebuild("themes") end
         end, 80, "Its theme string, to copy and send." },
@@ -368,7 +368,7 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
       TH.shareText = shareBox:GetText()
       local pasted = TH.shareText
       local t, name = TH.Decode(pasted)
-      if not t then DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffpfUI|r theme: " .. tostring(name)) return end
+      if not t then DEFAULT_CHAT_FRAME:AddMessage("|cff33b3ffUpsi|cffffffffUI|r theme: " .. tostring(name)) return end
       CreateQuestionDialog("Use the theme '" .. (name or "") .. "'? It is saved under Your themes too. The UI reloads.", function()
         -- (never over one of your own with the same name; your look now is kept first)
         TH.Keep(name)
@@ -379,6 +379,6 @@ pfUI:RegisterModule("themes", "vanilla:tbc", function ()
         TH.Use(t, name, true) ReloadUI()
       end)
     end, 170, "Checks the string, saves it under Your themes and puts it on.", role = "go" } })
-    W.Note(p, "|cff999999Or type /pftheme <name> - a ready-made key (octo, soft, sharp, parchment, neon, pfui) or one of yours.|r", 10)
+    W.Note(p, "|cff999999Or type /upsitheme <name> - a ready-made key (octo, soft, sharp, parchment, neon, pfui) or one of yours.|r", 10)
   end)
 end)

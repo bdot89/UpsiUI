@@ -1,4 +1,4 @@
-pfUI:RegisterModule("tutorial", "vanilla:tbc", function ()
+if UpsiUI_Skip then return end pfUI:RegisterModule("tutorial", "vanilla:tbc", function ()
   -- pfUI Octo :: "First steps" (24 Dec 2026, Bread: "not very intuitive to the uninitiated ... a more in-depth tutorial
   -- would be good too"; user: "Build it"). A small card at the side that has a new player DO the five things everything
   -- else rests on, and ticks each one off when it was done: open the options, move a frame, right-click a preview, add
@@ -23,7 +23,7 @@ pfUI:RegisterModule("tutorial", "vanilla:tbc", function ()
   -- key, title, text, button + what it does, done() = true once the player has done it, start() when the step comes up
   TU.STEPS = {
     { key = "open", title = "Open the options",
-      text = "Type |cffffffff/pfui|r in chat, or click the pfUI button at your minimap.\n\nEverything can be changed in that window.",
+      text = "Type |cffffffff/upsiui|r in chat, or click the UpsiUI button at your minimap.\n\nEverything can be changed in that window.",
       button = "Open it for me", go = function() Options("home") end, done = OptionsShown },
     { key = "move", title = "Move something",
       text = "Click |cffffffffMove Frames|r, then drag any box where you want it. Close it again when you are happy.\n\n"
@@ -46,7 +46,7 @@ pfUI:RegisterModule("tutorial", "vanilla:tbc", function ()
       button = "Show me where", go = function() Options("home") end },
     { key = "help", title = "Lost, or too much?",
       text = "The |cffffffffsearch box|r in the options finds any setting by name.\n\n|cffffffffHome > Quick setup > Minimal|r "
-        .. "turns every extra part off again.\n\nSee these steps again: |cffffffff/pfui tutorial|r" },
+        .. "turns every extra part off again.\n\nSee these steps again: |cffffffff/upsiui tutorial|r" },
   }
 
   local function Build()
